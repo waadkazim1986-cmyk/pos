@@ -1,0 +1,2723 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام نقاط البيع للصيدلية - إدارة الأدوية</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* === التصميم العام === */
+        body {
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            background-color: #f4f7fa;
+            color: #333;
+            transition: font-size 0.2s;
+        }
+
+        /* === واجهة تسجيل الدخول === */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #343a40;
+            z-index: 200;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s;
+        }
+
+        .login-box {
+            background-color: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .login-box h2 {
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #007bff;
+        }
+
+        .login-box .form-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .login-box select,
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1em;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 8px;
+        }
+
+
+        .pos-container { 
+            display: flex; 
+            height: 100vh; 
+            width: 100%;
+            box-sizing: border-box;
+            transition: zoom 0.2s;
+            transform-origin: top right;
+        }
+        .sidebar { width: 240px; background-color: #fff; padding: 20px; box-shadow: -2px 0 10px rgba(0,0,0,0.05); }
+        .sidebar h2 { text-align: center; color: #007bff; margin-top: 0; }
+        .sidebar nav ul { list-style: none; padding: 0; margin: 40px 0 0 0; }
+        .sidebar nav li { margin-bottom: 15px; }
+        .sidebar nav a { text-decoration: none; color: #555; font-size: 1em; display: block; padding: 12px 15px; border-radius: 8px; transition: background-color 0.3s, color 0.3s; }
+        .sidebar nav a:hover { background-color: #f0f0f0; }
+        .sidebar nav a.active { background-color: #007bff; color: #fff; font-weight: bold; }
+
+        /* === المحتوى الرئيسي === */
+        .main-content {
+            flex-grow: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            overflow-y: auto;
+            min-width: 0;
+        }
+
+        .add-medicine-container, .reports-view-container, .settings-view-container, .balance-view-container, .pos-view-container, .users-view-container { 
+            background-color: #fff; 
+            padding: 25px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); 
+            margin-bottom: 30px;
+        }
+        .add-medicine-container h3, .reports-view-container h3, .settings-view-container h3, .balance-view-container h3, .users-view-container h3 { margin-top: 0; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        
+        /* === تصميم نموذج الإضافة === */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { margin-bottom: 8px; font-size: 0.9em; font-weight: bold; color: #555; }
+        .form-group input, .form-group .readonly-value { padding: 12px; font-size: 1em; border: 1px solid #ddd; border-radius: 8px; font-family: 'Cairo', sans-serif; background-color: #fff;}
+        .form-group .readonly-value { background-color: #f8f9fa; min-height: 45px; display: flex; align-items: center; box-sizing: border-box;}
+        
+        .form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .form-actions button, .form-actions label {
+            flex-grow: 1;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .btn-primary { background-color: #0d6efd; color: white; }
+        .btn-primary:hover { background-color: #0b5ed7; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .btn-success { background-color: #198754; color: white; }
+        .btn-success:hover { background-color: #157347; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-danger:hover { background-color: #c82333; }
+        .btn-info { background-color: #0dcaf0; color: white; }
+        .btn-info:hover { background-color: #31d2f2; }
+
+
+        /* === تصميم قائمة الأدوية === */
+        .medicines-list-container, .balance-view-container { display: flex; flex-direction: column; flex-grow: 1; overflow: hidden; }
+        .list-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 15px;}
+        .list-header h3 { margin: 0; flex-shrink: 0; }
+        .list-header input { flex-grow: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1em; font-family: 'Cairo', sans-serif; min-width: 200px;}
+        .list-header button { padding: 10px 20px; border-radius: 8px; border: none; font-size: 1em; font-weight: bold; cursor: pointer; transition: background-color 0.3s; font-family: 'Cairo', sans-serif; }
+        
+        .table-wrapper { flex-grow: 1; overflow-y: auto; position: relative; }
+        .medicines-table { width: 100%; border-collapse: collapse; }
+        .medicines-table thead th { position: sticky; top: 0; z-index: 1; background-color: #f9f9f9; }
+        .medicines-table th, .medicines-table td { text-align: right; padding: 12px 15px; border-bottom: 1px solid #eee; vertical-align: middle; }
+        .medicines-table .action-btn { background: none; border: none; cursor: pointer; font-size: 1.2em; margin: 0 5px; }
+        
+        .medicines-table td input { width: 100%; padding: 8px; font-size: 0.9em; border: 1px solid #007bff; border-radius: 6px; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+
+        .btn-edit { color: #007bff; }
+        .btn-delete { color: #dc3545; }
+        .btn-save { color: #28a745; }
+        .btn-cancel { color: #ffc107; }
+
+        .pagination-controls { display: flex; justify-content: center; align-items: center; padding-bottom: 15px; gap: 15px; border-bottom: 1px solid #eee; margin-bottom: 15px; }
+        .pagination-controls button { padding: 8px 16px; border-radius: 6px; border: 1px solid #ddd; background-color: #fff; font-weight: bold; cursor: pointer; }
+        .pagination-controls button:disabled { cursor: not-allowed; opacity: 0.5; }
+        .pagination-controls span { font-weight: bold; font-size: 1em; }
+        
+        /* === NEW INVENTORY DESIGN === */
+        .cards-wrapper {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 5px;
+        }
+        .inventory-card {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            border-right: 5px solid #007bff;
+        }
+         .inventory-card.editing {
+            border-right-color: #ffc107;
+         }
+        .inventory-card h4 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .inventory-card-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .inventory-card-actions button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* === MOBILE VIEW DESIGN === */
+        .mobile-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #198754;
+        }
+        .mobile-card h4 {
+            margin: 0 0 10px 0;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 1.2em;
+        }
+        .mobile-card-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* Two columns for data */
+            gap: 12px;
+        }
+        .mobile-card-item {
+            display: flex;
+            flex-direction: column;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+        }
+        .mobile-card-item label {
+            font-size: 0.85em;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .mobile-card-item > div {
+            font-weight: bold;
+            font-size: 1.1em;
+            padding: 5px;
+        }
+        .mobile-card-item [contenteditable="true"] {
+             background-color: #e7f3ff;
+             outline: 1px dashed #007bff;
+             border-radius: 4px;
+             cursor: text;
+        }
+
+
+        /* === NEW POS DESIGN === */
+        .pos-view-container { display: flex; flex-direction: column; gap: 20px; }
+        .pos-header { display: flex; justify-content: space-between; align-items: center; }
+        .pos-header-info { display: flex; align-items: center; gap: 15px; font-size: 1.2em; font-weight: bold; }
+        #pos-clock { background-color: #343a40; color: white; padding: 5px 15px; border-radius: 8px; font-size: 0.9em; }
+        .pos-header-actions { display: flex; gap: 0; }
+        .pos-header-actions button { padding: 10px 20px; font-size: 1em; border: 1px solid #dee2e6; cursor: pointer; background-color: #f8f9fa; }
+        .pos-header-actions button:first-child { border-radius: 0 8px 8px 0; }
+        .pos-header-actions button:last-child { border-radius: 8px 0 0 8px; }
+        .pos-header-actions button.active { background-color: #0dcaf0; border-color: #0dcaf0; color: white; }
+        
+        .pos-search-area { position: relative; }
+        #pos-search-input { width: 100%; padding: 15px; font-size: 1.1em; border-radius: 8px; border: 1px solid #ddd; box-sizing: border-box; }
+        #pos-search-results { position: absolute; background: #fff; width: 100%; border: 1px solid #ddd; border-top: none; border-radius: 0 0 8px 8px; z-index: 10; max-height: 250px; overflow-y: auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        #pos-search-results div { padding: 12px; cursor: pointer; }
+        #pos-search-results div:hover { background-color: #f0f0f0; }
+        
+        .sales-cart-container { flex-grow: 1; display: flex; flex-direction: column; border: 1px solid #eee; padding: 0; }
+        .sales-cart-container .table-wrapper { overflow-y: auto; min-height: 250px; flex-grow: 1; }
+        .sales-cart-table { width: 100%; border-collapse: collapse; }
+        .sales-cart-table th, .sales-cart-table td { padding: 12px; text-align: right; border-bottom: 1px solid #eee; }
+        .sales-cart-table th { background-color: #f8f9fa; }
+        .sales-cart-table td input[type="number"] { width: 80px; text-align: center; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 1em; }
+        .sales-cart-table .btn-delete-item { font-size: 1.1em; color: #dc3545; background: none; border: none; cursor: pointer; }
+        
+        .pos-summary { margin-top: auto; padding: 15px; background-color: #f8f9fa; border-top: 1px solid #eee;}
+        .summary-row { display: grid; grid-template-columns: 1fr 150px; align-items: center; font-size: 1.1em; margin-bottom: 10px; }
+        .summary-row > span:first-child { font-weight: bold; }
+        .summary-row #apply-discount-btn { cursor: pointer; background: none; border: none; font-size: 1em; margin-right: 5px;}
+        .summary-value { background-color: #fff; border: 1px solid #ced4da; border-radius: 6px; padding: 8px; text-align: left; font-weight: bold; }
+        .summary-row.total .summary-value { font-size: 1.4em; color: #198754; }
+        .summary-row.total > span:first-child { font-size: 1.2em; color: #0d6efd; }
+        
+        .pos-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+            padding-top: 0;
+        }
+
+        .pos-actions button {
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 0;
+            border: none;
+            cursor: pointer;
+            border-left: 1px solid rgba(255,255,255,0.2);
+        }
+         .pos-actions button:last-child { border-left: none; }
+
+        /* === تصميم رأس صفحة الرصيد === */
+        .balance-view-container .list-header {
+            position: sticky; top: 0; background-color: #fff; z-index: 10;
+            border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 0; }
+        .balance-table td[contenteditable="true"] { background-color: #e7f3ff; cursor: text; white-space: nowrap; overflow: hidden; }
+        .balance-table td[contenteditable="true"]:focus { outline: 2px solid #007bff; background-color: #fff; }
+        .balance-table tr.modified-row td {
+            background-color: #fffbe6 !important;
+        }
+
+        /* === تصميم نافذة الإرجاع === */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 100; display: none; justify-content: center; align-items: center;}
+        .modal-content { background-color: #fff; padding: 30px; border-radius: 12px; width: 90%; max-width: 800px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;}
+        .modal-header h3 { margin: 0; }
+        .modal-header-actions { display: flex; gap: 10px; align-items: center; }
+        .close-btn { font-size: 1.5em; background: none; border: none; cursor: pointer; }
+        .returns-table { width: 100%; border-collapse: collapse; }
+        .returns-table th, .returns-table td { padding: 10px; text-align: right; border-bottom: 1px solid #eee; }
+        .returns-table button:disabled { background-color: #ccc; cursor: not-allowed; }
+        .status-returned { color: #dc3545; font-weight: bold; }
+
+        /* === تصميم صفحة التقارير والإعدادات === */
+        .reports-actions, .settings-actions { display: flex; flex-direction: column; gap: 30px; margin-top: 20px; }
+        .report-section, .settings-section { border: 1px solid #eee; padding: 20px; border-radius: 8px; }
+        .report-section h4, .settings-section h4 { margin-top: 0; margin-bottom: 15px; color: #007bff; }
+        .report-section button, .settings-section button, .settings-section label { margin-left: 10px; margin-top: 5px; }
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
+        .toggle-switch { display: flex; align-items: center; gap: 10px; }
+        .sync-history-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .sync-history-table th, .sync-history-table td { padding: 10px; text-align: right; border-bottom: 1px solid #eee;}
+
+        .report-summary p { font-size: 1.2em; margin: 10px 0; }
+        .report-summary span { font-weight: bold; }
+        #total-profit-display { color: #28a745; }
+        #last-added-container { margin-top: 30px; padding-top: 20px; border-top: 2px solid #007bff; }
+
+        /* === تصميم واجهة المستخدمين === */
+        .users-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;}
+        .user-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .user-card {
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+        }
+        .user-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .user-card-header h4 {
+            margin: 0;
+            color: #007bff;
+        }
+        .user-card-body p {
+            font-size: 1.1em;
+            margin: 10px 0;
+        }
+        .user-card-body span {
+            font-weight: bold;
+        }
+        .user-card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .user-card-actions button {
+            flex-grow: 1;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="login-overlay" id="login-view">
+        <div class="login-box">
+            <h2>تسجيل الدخول للنظام</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">اختر المستخدم</label>
+                    <select id="username" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="password">كلمة المرور</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn-primary">دخول</button>
+            </form>
+        </div>
+    </div>
+
+
+    <div class="pos-container" style="display: none;">
+        <aside class="sidebar">
+            <h2>نظام الصيدلية</h2>
+            <nav>
+                <ul>
+                    <li><a href="#" id="nav-main" class="active">الرئيسية</a></li>
+                    <li><a href="#" id="nav-balance">الرصيد</a></li>
+                    <li><a href="#" id="nav-medicines">الأدوية</a></li>
+                    <li><a href="#" id="nav-inventory">المخزون</a></li>
+                    <li><a href="#" id="nav-reports">التقارير</a></li>
+                    <li><a href="#" id="nav-users">المستخدمين</a></li>
+                    <li><a href="#" id="nav-settings">الإعدادات</a></li>
+                    <li><a href="#" id="nav-mobile">برنامج الهاتف</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <div class="pos-view-container" id="pos-view">
+                <div class="pos-header">
+                    <div class="pos-header-info">
+                        <span id="welcome-user">مرحباً دكتور (اسم المستخدم)</span>
+                        <span id="pos-clock"></span>
+                    </div>
+                    <div class="pos-header-actions">
+                         <button id="sell-at-cost-btn">البيع بالتكلفة</button>
+                         <button id="sale-mode-toggle" class="active">البيع بالمفرد</button>
+                    </div>
+                </div>
+                
+                <div class="pos-search-area">
+                    <input type="search" id="pos-search-input" placeholder="ابحث عن مادة بالاسم أو الباركود...">
+                    <div id="pos-search-results"></div>
+                </div>
+
+                <div class="sales-cart-container">
+                    <div class="table-wrapper">
+                        <table class="sales-cart-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;">#</th>
+                                    <th>اسم المادة</th>
+                                    <th style="width: 120px;">الكمية</th>
+                                    <th>السعر</th>
+                                    <th>الإجمالي</th>
+                                    <th style="width: 50px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="sales-cart-tbody">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pos-summary">
+                        <div class="summary-row">
+                            <span>المجموع</span>
+                            <span id="subtotal-display" class="summary-value">0</span>
+                        </div>
+                        <div class="summary-row">
+                             <span>
+                                الخصم
+                                <button id="apply-discount-btn">✏️</button>
+                            </span>
+                            <span id="discount-display" class="summary-value">0</span>
+                        </div>
+                        <div class="summary-row total">
+                             <span>المجموع الكلي</span>
+                             <span id="grand-total-display" class="summary-value">0</span>
+                        </div>
+                    </div>
+                     <div class="pos-actions">
+                        <button class="btn-info" id="toggle-auto-print-btn">طباعة تلقائية: معطل</button>
+                        <button class="btn-danger" id="returns-btn">إرجاع مادة</button>
+                        <button class="btn-success" id="credit-sale-btn">بيع آجل</button>
+                        <button class="btn-primary" id="direct-sale-btn">بيع مباشر</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="balance-view-container" id="balance-view" style="display: none;">
+                <div class="list-header">
+                    <h3>الرصيد</h3>
+                    <input type="search" id="balance-search" placeholder="ابحث عن مادة بالاسم أو الباركود...">
+                    <button id="save-balance-changes-btn" class="btn-success">حفظ التغييرات</button>
+                </div>
+                <div class="pagination-controls">
+                    <button id="balance-prev-page-btn">السابق</button>
+                    <span id="balance-page-info"></span>
+                    <button id="balance-next-page-btn">التالي</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="medicines-table balance-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 35%;">اسم المادة</th>
+                                <th>قطع التعبئة</th>
+                                <th>الكمية (باكيت + شريط)</th>
+                                <th>الكمية (مفرد)</th>
+                                <th>سعر البيع</th>
+                            </tr>
+                        </thead>
+                        <tbody id="balance-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="balance-view-container" id="mobile-view" style="display: none;">
+                <div class="list-header">
+                    <h3>برنامج الهاتف (تعديل الرصيد والسعر)</h3>
+                    <input type="search" id="mobile-search" placeholder="ابحث عن مادة...">
+                    <button id="save-mobile-changes-btn" class="btn-success">حفظ التغييرات</button>
+                </div>
+                <div class="pagination-controls">
+                    <button id="mobile-prev-page-btn">السابق</button>
+                    <span id="mobile-page-info"></span>
+                    <button id="mobile-next-page-btn">التالي</button>
+                </div>
+                <div id="mobile-cards-container" class="cards-wrapper">
+                    </div>
+            </div>
+
+
+            <div class="add-medicine-container" id="add-medicine-view" style="display: none;">
+                 <h3 id="form-title">إضافة مادة جديدة</h3>
+                <form id="medicine-form">
+                    <div class="form-grid">
+                        <div class="form-group"><label for="name">اسم المادة</label><input type="text" id="name" required></div>
+                        <div class="form-group"><label for="dosage-form">الشكل الدوائي</label><input type="text" id="dosage-form"></div>
+                        <div class="form-group"><label for="cost">تكلفة الباكيت (د.ع)</label><input type="number" id="cost" required></div>
+                        <div class="form-group"><label for="price">سعر بيع الباكيت (د.ع)</label><input type="number" id="price" required></div>
+                        <div class="form-group"><label for="quantity">الكمية (بالباكيت)</label><input type="number" id="quantity"></div>
+                        <div class="form-group"><label for="packaging">قطع التعبئة (مثال: 10)</label><input type="number" id="packaging" placeholder="عدد القطع في الباكيت"></div>
+                        <div class="form-group"><label for="barcode">باركود (اختياري)</label><input type="text" id="barcode"></div>
+                        <div class="form-group"><label for="expiry">تاريخ النفاذ (اختياري)</label><input type="date" id="expiry"></div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary" id="submit-btn">إضافة المادة</button>
+                        <button type="button" class="btn-secondary" id="clear-btn">مسح الحقول</button>
+                        <label for="excel-upload" class="btn-success">إضافة متعددة من اكسل 📂</label>
+                        <input type="file" id="excel-upload" accept=".xlsx, .xls" style="display: none;">
+                    </div>
+                </form>
+
+                <div id="last-added-container" style="display: none;">
+                    <h3>آخر مادة مضافة (تعديل مباشر)</h3>
+                    <form id="last-medicine-form">
+                        <input type="hidden" id="last-id">
+                        <div class="form-grid">
+                            <div class="form-group"><label for="last-name">اسم المادة</label><input type="text" id="last-name" required></div>
+                            <div class="form-group"><label for="last-dosage-form">الشكل الدوائي</label><input type="text" id="last-dosage-form"></div>
+                            <div class="form-group"><label for="last-cost">تكلفة الباكيت (د.ع)</label><input type="number" id="last-cost" required></div>
+                            <div class="form-group"><label for="last-price">سعر بيع الباكيت (د.ع)</label><input type="number" id="last-price" required></div>
+                            <div class="form-group"><label for="last-quantity">الكمية (بالباكيت)</label><input type="number" id="last-quantity"></div>
+                            <div class="form-group"><label for="last-packaging">قطع التعبئة</label><input type="number" id="last-packaging"></div>
+                            <div class="form-group"><label for="last-barcode">باركود</label><input type="text" id="last-barcode"></div>
+                            <div class="form-group"><label for="last-expiry">تاريخ النفاذ</label><input type="date" id="last-expiry"></div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">حفظ التعديلات</button>
+                            <button type="button" id="delete-last-btn" class="btn-danger">حذف آخر مادة</button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+
+            <div class="medicines-list-container" id="inventory-view" style="display: none;">
+                <div class="list-header">
+                    <h3>قائمة المواد المضافة (إجمالي المواد: <span id="item-count">0</span>)</h3>
+                    <input type="search" id="medicine-search" placeholder="ابحث عن مادة بالاسم أو الباركود...">
+                    <button type="button" class="btn-danger" id="clear-all-btn">مسح الكل 🗑️</button>
+                </div>
+                <div class="pagination-controls">
+                    <button id="prev-page-btn">السابق</button>
+                    <span id="page-info"></span>
+                    <button id="next-page-btn">التالي</button>
+                </div>
+                <div id="inventory-cards-view" class="cards-wrapper">
+                    </div>
+            </div>
+            
+            <div class="reports-view-container" id="reports-view" style="display: none;">
+                <h3>التقارير</h3>
+                <div class="reports-actions">
+                    
+                    <div class="report-section">
+                        <h4>ملخص المخزون المالي</h4>
+                        <div class="report-summary">
+                            <p>إجمالي تكلفة المواد: <span id="total-cost-display">0</span> د.ع</p>
+                            <p>إجمالي سعر البيع: <span id="total-price-display">0</span> د.ع</p>
+                            <p>إجمالي الربح المتوقع: <span id="total-profit-display">0</span> د.ع</p>
+                        </div>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>تعديل نسبة الربح لجميع المواد (محمي بكلمة سر)</h4>
+                        <div class="form-group">
+                            <label for="profit-margin-input">أدخل نسبة الربح الجديدة (%)</label>
+                            <input type="number" id="profit-margin-input" min="1" max="100" placeholder="مثال: 20">
+                        </div>
+                        <button id="apply-profit-margin-btn" class="btn-primary" style="margin-top: 10px;">تطبيق النسبة</button>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>تقارير الرصيد (المخزون)</h4>
+                        <button id="export-inventory-excel-btn" class="btn-success">تصدير الرصيد ملف اكسل</button>
+                        <button id="export-inventory-word-btn" class="btn-primary">تصدير الرصيد ملف وورد</button>
+                    </div>
+        
+                    <div class="report-section">
+                        <h4>تقارير المبيعات</h4>
+                        <p>تصدير ملف تقرير المبيعات بصيغة وورد:</p>
+                        <button id="export-sales-day-btn" class="btn-info">تقرير يوم</button>
+                        <button id="export-sales-week-btn" class="btn-info">تقرير اسبوع</button>
+                        <button id="export-sales-month-btn" class="btn-info">تقرير شهر</button>
+                    </div>
+        
+                </div>
+            </div>
+
+            <div class="users-view-container" id="users-view" style="display: none;">
+                <div class="users-header">
+                    <h3>إدارة المستخدمين</h3>
+                    <button id="add-user-btn" class="btn-success" style="display: none;">إضافة مستخدم جديد</button>
+                </div>
+                <div id="user-cards-grid" class="user-cards-grid">
+                    </div>
+            </div>
+
+
+            <div class="settings-view-container" id="settings-view" style="display: none;">
+                <h3>الإعدادات</h3>
+                <div class="settings-actions">
+                    <div class="settings-section">
+                        <h4>إدارة البيانات المحلية</h4>
+                        <div class="settings-grid">
+                            <button id="export-system-data-btn" class="btn-primary">تصدير بيانات النظام</button>
+                            <label for="import-system-data-input" class="btn-success" style="cursor: pointer; display: inline-block;">استيراد بيانات النظام</label>
+                            <input type="file" id="import-system-data-input" accept=".json" style="display: none;">
+                            <button id="clear-system-data-btn" class="btn-danger">مسح بيانات النظام</button>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <h4>المزامنة السحابية (Firebase)</h4>
+                        <div class="settings-grid">
+                             <button id="upload-cloud-sync-btn" class="btn-primary">رفع مزامنة للسحابة</button>
+                             <button id="import-cloud-sync-btn" class="btn-success">استيراد مزامنة من السحابة</button>
+                             <button id="clear-cloud-sync-btn" class="btn-danger">مسح المزامنة السحابية</button>
+                        </div>
+                        <div class="toggle-switch" style="margin-top: 20px;">
+                             <input type="checkbox" id="auto-sync-toggle" style="width: 20px; height: 20px;">
+                             <label for="auto-sync-toggle">مزامنة سحابية تلقائية كل يوم</label>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <h4>إعدادات العرض</h4>
+                        <div class="settings-grid">
+                            <div class="form-group">
+                                <label for="font-size-input">حجم خط النظام (1-10)</label>
+                                <input type="number" id="font-size-input" min="1" max="10" value="5">
+                            </div>
+                            <div class="form-group">
+                                <label for="display-scale-input">حجم العرض (1-10)</label>
+                                <input type="number" id="display-scale-input" min="1" max="10" value="5">
+                            </div>
+                        </div>
+                        <button id="save-display-settings-btn" class="btn-primary" style="margin-top: 15px;">حفظ الإعدادات</button>
+                    </div>
+                    <div class="settings-section">
+                        <h4>آخر 10 عمليات مزامنة سحابية</h4>
+                         <div class="table-wrapper" style="max-height: 300px;">
+                            <table class="sync-history-table">
+                                <thead>
+                                    <tr>
+                                        <th>تاريخ المزامنة</th>
+                                        <th>إجراء</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sync-history-tbody">
+                                    <tr><td colspan="2" style="text-align: center;">جاري تحميل السجل...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="returns-modal">
+        <div class="modal-content">
+            <div id="sales-history-view">
+                <div class="modal-header">
+                    <h3>سجل المبيعات (اختر فاتورة للإرجاع)</h3>
+                    <button id="close-returns-modal-btn" class="close-btn">&times;</button>
+                </div>
+                <div class="table-wrapper" style="max-height: 400px; overflow-y: auto;">
+                    <table class="returns-table">
+                        <thead>
+                            <tr>
+                                <th>رقم الفاتورة</th>
+                                <th>تاريخ البيع</th>
+                                <th>المبلغ الإجمالي</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-history-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="invoice-details-view" style="display: none;">
+                 <div class="modal-header">
+                    <h3>تفاصيل الفاتورة رقم: <span id="details-invoice-num"></span></h3>
+                    <div class="modal-header-actions">
+                         <button id="return-full-bill-btn" class="btn-danger">إرجاع كامل الفاتورة</button>
+                         <button id="back-to-history-btn" class="btn-secondary">العودة للسجل</button>
+                    </div>
+                </div>
+                <div class="table-wrapper" style="max-height: 400px; overflow-y: auto;">
+                    <table class="returns-table">
+                         <thead>
+                            <tr>
+                                <th>اسم المادة</th>
+                                <th>الكمية المباعة</th>
+                                <th>الحالة</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="returns-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // === عناصر واجهة تسجيل الدخول ===
+    const loginView = document.getElementById('login-view');
+    const loginForm = document.getElementById('login-form');
+    const usernameSelect = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const welcomeUserSpan = document.getElementById('welcome-user');
+    const posContainer = document.querySelector('.pos-container');
+    
+    // === متغيرات حالة النظام ===
+    let currentUser = null; // سيتم تخزين اسم المستخدم الحالي هنا
+    const correctPassword = '0000';
+
+    // === دوال إدارة المستخدمين ===
+    const getUsersFromStorage = () => {
+        const users = localStorage.getItem('users');
+        if (users) {
+            return JSON.parse(users);
+        } else {
+            // القائمة الافتراضية إذا لم يتم تخزين أي شيء
+            const defaultUsers = ['وعد', 'حسين', 'محمد', 'شمس', 'عبدالله'];
+            localStorage.setItem('users', JSON.stringify(defaultUsers));
+            return defaultUsers;
+        }
+    };
+    const saveUsersToStorage = (users) => {
+        localStorage.setItem('users', JSON.stringify(users));
+        populateLoginUsers(); // تحديث قائمة الدخول بعد أي تغيير
+    };
+    
+    // === تعبئة قائمة المستخدمين عند الدخول ===
+    function populateLoginUsers() {
+        const users = getUsersFromStorage();
+        usernameSelect.innerHTML = ''; // مسح القائمة القديمة
+        users.forEach(user => {
+            const option = document.createElement('option');
+            option.value = user;
+            option.textContent = user;
+            usernameSelect.appendChild(option);
+        });
+    }
+    populateLoginUsers(); // استدعاء عند تحميل الصفحة لأول مرة
+
+    
+    // === معالجة تسجيل الدخول ===
+    loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const selectedUser = usernameSelect.value;
+        const enteredPassword = passwordInput.value;
+
+        if (enteredPassword === correctPassword) {
+            currentUser = selectedUser; // تخزين المستخدم الحالي
+
+            // إخفاء واجهة تسجيل الدخول
+            loginView.style.opacity = '0';
+            setTimeout(() => {
+                loginView.style.display = 'none';
+            }, 500);
+
+            // إظهار الواجهة الرئيسية
+            posContainer.style.display = 'flex';
+            
+            // تحديث رسالة الترحيب
+            welcomeUserSpan.textContent = `مرحباً دكتور (${currentUser})`;
+
+            // بدء تشغيل وظائف الواجهة الرئيسية
+            initializeMainApp();
+
+        } else {
+            alert('كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.');
+            passwordInput.value = '';
+            passwordInput.focus();
+        }
+    });
+
+
+    // === تعريف العناصر الأساسية ===
+    const views = {
+        pos: document.getElementById('pos-view'),
+        addMedicine: document.getElementById('add-medicine-view'),
+        inventory: document.getElementById('inventory-view'),
+        reports: document.getElementById('reports-view'),
+        settings: document.getElementById('settings-view'),
+        balance: document.getElementById('balance-view'),
+        mobile: document.getElementById('mobile-view'), 
+        users: document.getElementById('users-view'),
+    };
+    const navLinks = document.querySelectorAll('.sidebar nav a');
+    const form = document.getElementById('medicine-form');
+    const clearBtn = document.getElementById('clear-btn');
+    const excelUploadInput = document.getElementById('excel-upload');
+    const medicineSearchInput = document.getElementById('medicine-search');
+    const inventoryCardsView = document.getElementById('inventory-cards-view');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+    const itemCountSpan = document.getElementById('item-count');
+    const prevPageBtn = document.getElementById('prev-page-btn');
+    const nextPageBtn = document.getElementById('next-page-btn');
+    const pageInfoSpan = document.getElementById('page-info');
+
+    // === عناصر واجهة البيع (POS) ===
+    const posClock = document.getElementById('pos-clock');
+    const posSearchInput = document.getElementById('pos-search-input');
+    const posSearchResults = document.getElementById('pos-search-results');
+    const salesCartTbody = document.getElementById('sales-cart-tbody');
+    const saleModeToggle = document.getElementById('sale-mode-toggle');
+    const sellAtCostBtn = document.getElementById('sell-at-cost-btn');
+    const directSaleBtn = document.getElementById('direct-sale-btn');
+    const creditSaleBtn = document.getElementById('credit-sale-btn');
+    const subtotalDisplay = document.getElementById('subtotal-display');
+    const discountDisplay = document.getElementById('discount-display');
+    const grandTotalDisplay = document.getElementById('grand-total-display');
+    const applyDiscountBtn = document.getElementById('apply-discount-btn');
+    const toggleAutoPrintBtn = document.getElementById('toggle-auto-print-btn');
+    
+    // عناصر الإرجاع
+    const returnsBtn = document.getElementById('returns-btn');
+    const returnsModal = document.getElementById('returns-modal');
+    const closeReturnsModalBtn = document.getElementById('close-returns-modal-btn');
+    const salesHistoryView = document.getElementById('sales-history-view');
+    const invoiceDetailsView = document.getElementById('invoice-details-view');
+    const salesHistoryTbody = document.getElementById('sales-history-tbody');
+    const returnsTbody = document.getElementById('returns-tbody');
+    const returnFullBillBtn = document.getElementById('return-full-bill-btn');
+    const backToHistoryBtn = document.getElementById('back-to-history-btn');
+    const detailsInvoiceNumSpan = document.getElementById('details-invoice-num');
+    
+    // عناصر التقارير
+    const exportInventoryExcelBtn = document.getElementById('export-inventory-excel-btn');
+    const exportInventoryWordBtn = document.getElementById('export-inventory-word-btn');
+    const exportSalesDayBtn = document.getElementById('export-sales-day-btn');
+    const exportSalesWeekBtn = document.getElementById('export-sales-week-btn');
+    const exportSalesMonthBtn = document.getElementById('export-sales-month-btn');
+    const totalCostDisplay = document.getElementById('total-cost-display');
+    const totalPriceDisplay = document.getElementById('total-price-display');
+    const totalProfitDisplay = document.getElementById('total-profit-display');
+    const profitMarginInput = document.getElementById('profit-margin-input');
+    const applyProfitMarginBtn = document.getElementById('apply-profit-margin-btn');
+
+    // عناصر واجهة المستخدمين
+    const addUserBtn = document.getElementById('add-user-btn');
+    const userCardsGrid = document.getElementById('user-cards-grid');
+
+
+    // عناصر الإعدادات
+    const exportSystemDataBtn = document.getElementById('export-system-data-btn');
+    const importSystemDataInput = document.getElementById('import-system-data-input');
+    const clearSystemDataBtn = document.getElementById('clear-system-data-btn');
+    const uploadCloudSyncBtn = document.getElementById('upload-cloud-sync-btn');
+    const importCloudSyncBtn = document.getElementById('import-cloud-sync-btn');
+    const clearCloudSyncBtn = document.getElementById('clear-cloud-sync-btn');
+    const autoSyncToggle = document.getElementById('auto-sync-toggle');
+    const syncHistoryTbody = document.getElementById('sync-history-tbody');
+
+    // عناصر شاشة الرصيد
+    const balanceTbody = document.getElementById('balance-tbody');
+    const saveBalanceChangesBtn = document.getElementById('save-balance-changes-btn');
+    const balanceSearchInput = document.getElementById('balance-search');
+    const balancePrevPageBtn = document.getElementById('balance-prev-page-btn');
+    const balanceNextPageBtn = document.getElementById('balance-next-page-btn');
+    const balancePageInfoSpan = document.getElementById('balance-page-info');
+
+    // === NEW: عناصر واجهة الهاتف ===
+    const mobileCardsContainer = document.getElementById('mobile-cards-container');
+    const saveMobileChangesBtn = document.getElementById('save-mobile-changes-btn');
+    const mobileSearchInput = document.getElementById('mobile-search');
+    const mobilePrevPageBtn = document.getElementById('mobile-prev-page-btn');
+    const mobileNextPageBtn = document.getElementById('mobile-next-page-btn');
+    const mobilePageInfoSpan = document.getElementById('mobile-page-info');
+
+    // عناصر آخر مادة مضافة
+    const lastAddedContainer = document.getElementById('last-added-container');
+    const lastMedicineForm = document.getElementById('last-medicine-form');
+    const deleteLastBtn = document.getElementById('delete-last-btn');
+
+    // عناصر إعدادات العرض
+    const fontSizeInput = document.getElementById('font-size-input');
+    const displayScaleInput = document.getElementById('display-scale-input');
+    const saveDisplaySettingsBtn = document.getElementById('save-display-settings-btn');
+
+
+    // === متغيرات حالة النظام (الجزء الثاني) ===
+    let currentlyEditingId = null;
+    let currentPage = 1;
+    const itemsPerPage = 5;
+    let balanceCurrentPage = 1;
+    const balanceItemsPerPage = 15;
+    let mobileCurrentPage = 1; 
+    const mobileItemsPerPage = 8;
+    let saleByPackage = false;
+    let sellAtCostActive = false;
+    let currentDiscount = 0;
+    let autoPrintEnabled = false;
+    let currentViewedInvoiceNumber = null;
+
+    // --- START: متغيرات جديدة لتتبع تغييرات الرصيد ---
+    let balanceHasUnsavedChanges = false;
+    const modifiedBalanceRows = new Set();
+    // --- END: متغيرات جديدة ---
+
+    // === إعدادات Firebase ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyBz3BsqbCFZWdkWJUrcSs2fUedToE9ONnY",
+      authDomain: "msl-version-1.firebaseapp.com",
+      databaseURL: "https://msl-version-1-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "msl-version-1",
+      storageBucket: "msl-version-1.firebasestorage.app",
+      messagingSenderId: "744911437593",
+      appId: "1:744911437593:web:a4d5d6e9f57395dc700f88",
+      measurementId: "G-RDVXBXWQPQ"
+    };
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const database = firebase.database();
+
+    // === دوال الذاكرة المحلية ===
+    const getMedicinesFromStorage = () => JSON.parse(localStorage.getItem('medicines')) || [];
+    const saveMedicinesToStorage = (medicines) => localStorage.setItem('medicines', JSON.stringify(medicines));
+    const getSalesHistory = () => JSON.parse(localStorage.getItem('salesHistory')) || [];
+    const saveSalesHistory = (history) => localStorage.setItem('salesHistory', JSON.stringify(history));
+    const getNextInvoiceNumber = () => (parseInt(localStorage.getItem('lastInvoiceNumber')) || 0) + 1;
+    const incrementInvoiceNumber = () => {
+        const nextNum = getNextInvoiceNumber();
+        localStorage.setItem('lastInvoiceNumber', nextNum);
+    };
+    
+    const checkPassword = () => prompt('لإتمام هذا الإجراء، يرجى إدخال الرقم السري:') === '0000';
+
+
+    // === دالة عرض الأدوية في المخزون (تصميم البطاقات) ===
+    const renderMedicines = (medicines) => {
+        inventoryCardsView.innerHTML = '';
+        if (medicines.length === 0) {
+            inventoryCardsView.innerHTML = '<p style="text-align:center; padding: 20px;">لا توجد مواد للعرض.</p>';
+            return;
+        }
+
+        medicines.forEach(med => {
+            const card = document.createElement('div');
+            card.className = 'inventory-card';
+            card.dataset.id = med.id;
+
+            const packaging = parseInt(med.packaging) || 0;
+            const quantity = parseFloat(med.quantity) || 0;
+            const totalPieces = Math.floor(quantity * packaging);
+            const fullPacks = Math.floor(quantity);
+            const remainingPieces = Math.round((quantity - fullPacks) * packaging);
+            const formattedQuantity = `${fullPacks} باكيت + ${remainingPieces} شريط`;
+
+            if (med.id === currentlyEditingId) {
+                card.classList.add('editing');
+                card.innerHTML = `
+                    <h4>تعديل: ${med.name}</h4>
+                    <div class="form-grid">
+                        <div class="form-group"><label>اسم المادة</label><input type="text" value="${med.name}" data-field="name"></div>
+                        <div class="form-group"><label>الشكل الدوائي</label><input type="text" value="${med.dosageForm || ''}" data-field="dosageForm"></div>
+                        <div class="form-group"><label>تكلفة الباكيت</label><input type="number" value="${med.cost}" data-field="cost"></div>
+                        <div class="form-group"><label>سعر الباكيت</label><input type="number" value="${med.price}" data-field="price"></div>
+                        <div class="form-group"><label>قطع التعبئة</label><input type="number" value="${packaging}" data-field="packaging"></div>
+                        <div class="form-group"><label>الكمية (مفرد)</label><input type="number" value="${totalPieces}" data-field="pieces"></div>
+                        <div class="form-group"><label>باركود</label><input type="text" value="${med.barcode || ''}" data-field="barcode"></div>
+                        <div class="form-group"><label>تاريخ النفاذ</label><input type="date" value="${med.expiry || ''}" data-field="expiry"></div>
+                    </div>
+                    <div class="inventory-card-actions">
+                        <button class="btn-success btn-save" data-id="${med.id}">حفظ التعديل 💾</button>
+                        <button class="btn-secondary btn-cancel" data-id="${med.id}">إلغاء ❌</button>
+                    </div>
+                `;
+            } else {
+                card.innerHTML = `
+                    <h4>${med.name}</h4>
+                    <div class="form-grid">
+                        <div class="form-group"><label>الشكل الدوائي</label><div class="readonly-value">${med.dosageForm || '-'}</div></div>
+                        <div class="form-group"><label>تكلفة الباكيت</label><div class="readonly-value">${(parseInt(med.cost) || 0).toLocaleString('en-US')} د.ع</div></div>
+                        <div class="form-group"><label>سعر الباكيت</label><div class="readonly-value">${(parseInt(med.price) || 0).toLocaleString('en-US')} د.ع</div></div>
+                        <div class="form-group"><label>قطع التعبئة</label><div class="readonly-value">${packaging}</div></div>
+                        <div class="form-group"><label>الكمية</label><div class="readonly-value">${formattedQuantity}</div></div>
+                        <div class="form-group"><label>الكمية (مفرد)</label><div class="readonly-value">${totalPieces}</div></div>
+                        <div class="form-group"><label>باركود</label><div class="readonly-value">${med.barcode || '-'}</div></div>
+                        <div class="form-group"><label>تاريخ النفاذ</label><div class="readonly-value">${med.expiry || '-'}</div></div>
+                    </div>
+                    <div class="inventory-card-actions">
+                        <button class="btn-primary btn-edit" data-id="${med.id}">تعديل ✏️</button>
+                        <button class="btn-danger btn-delete" data-id="${med.id}">حذف 🗑️</button>
+                    </div>
+                `;
+            }
+            inventoryCardsView.appendChild(card);
+        });
+    };
+    
+
+    // === دالة تحديث جدول المخزون ===
+    const refreshInventoryTable = () => {
+        const allMedicines = getMedicinesFromStorage();
+        itemCountSpan.textContent = allMedicines.length;
+        const searchTerm = medicineSearchInput.value.toLowerCase().trim();
+
+        const filteredMedicines = searchTerm
+            ? allMedicines.filter(med => {
+                const name = String(med.name || '').trim().toLowerCase();
+                const barcode = String(med.barcode || '').trim().toLowerCase();
+                return name.includes(searchTerm) || barcode.includes(searchTerm);
+            })
+            : allMedicines;
+        
+        const totalPages = Math.ceil(filteredMedicines.length / itemsPerPage) || 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const paginatedMedicines = filteredMedicines.slice(startIndex, startIndex + itemsPerPage);
+        renderMedicines(paginatedMedicines);
+        pageInfoSpan.textContent = `صفحة ${currentPage} من ${totalPages}`;
+        prevPageBtn.disabled = currentPage === 1;
+        nextPageBtn.disabled = currentPage === totalPages;
+    };
+    
+    // === التحكم في التنقل بين الواجهات ===
+    const switchView = (viewId) => {
+        Object.values(views).forEach(view => view.style.display = 'none');
+        if (views[viewId]) {
+            const flexViews = ['inventory', 'balance', 'mobile'];
+            if (flexViews.includes(viewId)) {
+                views[viewId].style.display = 'flex';
+            } else {
+                views[viewId].style.display = 'block';
+            }
+        }
+    };
+
+    // === عرض آخر مادة مضافة ===
+    const displayLastAddedItem = () => {
+        const medicines = getMedicinesFromStorage();
+        if (medicines.length > 0) {
+            const lastItem = medicines[medicines.length - 1];
+            document.getElementById('last-id').value = lastItem.id;
+            document.getElementById('last-name').value = lastItem.name || '';
+            document.getElementById('last-dosage-form').value = lastItem.dosageForm || '';
+            document.getElementById('last-cost').value = lastItem.cost || '';
+            document.getElementById('last-price').value = lastItem.price || '';
+            document.getElementById('last-quantity').value = lastItem.quantity || '';
+            document.getElementById('last-packaging').value = lastItem.packaging || '';
+            document.getElementById('last-barcode').value = lastItem.barcode || '';
+            document.getElementById('last-expiry').value = lastItem.expiry || '';
+            lastAddedContainer.style.display = 'block';
+        } else {
+            lastAddedContainer.style.display = 'none';
+        }
+    };
+
+
+    // --- START: تعديل منطق التنقل ليشمل التنبيه ---
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+
+            // التحقق من وجود تغييرات غير محفوظة قبل مغادرة صفحة الرصيد
+            const isLeavingBalanceView = document.querySelector('#nav-balance.active') && link.id !== 'nav-balance';
+            if (isLeavingBalanceView && balanceHasUnsavedChanges) {
+                if (confirm('لم تقم بحفظ التعديلات، هل تريد الحفظ؟')) {
+                    // المستخدم اختار "نعم"
+                    saveBalanceChanges(); 
+                } else {
+                    // المستخدم اختار "لا"، تجاهل التغييرات
+                    balanceHasUnsavedChanges = false;
+                    modifiedBalanceRows.clear();
+                    renderBalanceTable(); // استعادة الشكل الأصلي للجدول
+                }
+            }
+
+            navLinks.forEach(l => l.classList.remove('active'));
+            link.classList.add('active');
+
+            if (link.id === 'nav-main') switchView('pos');
+            else if (link.id === 'nav-medicines') {
+                switchView('addMedicine');
+                displayLastAddedItem();
+            }
+            else if (link.id === 'nav-inventory') {
+                switchView('inventory');
+                refreshInventoryTable();
+            } else if (link.id === 'nav-reports') {
+                switchView('reports');
+                updateReportSummaries();
+            } else if (link.id === 'nav-settings') {
+                switchView('settings');
+                loadSyncHistory();
+            } else if (link.id === 'nav-balance') {
+                switchView('balance');
+                balanceCurrentPage = 1;
+                renderBalanceTable();
+            } else if (link.id === 'nav-mobile') { 
+                switchView('mobile');
+                mobileCurrentPage = 1;
+                renderMobileView();
+            } else if (link.id === 'nav-users') {
+                switchView('users');
+                renderUsersView();
+            }
+            else {
+                Object.values(views).forEach(view => view.style.display = 'none');
+            }
+        });
+    });
+    // --- END: تعديل منطق التنقل ---
+
+
+    // === معالجة إضافة مادة جديدة ===
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newMedicine = {
+            id: Date.now(),
+            name: document.getElementById('name').value.trim(),
+            dosageForm: document.getElementById('dosage-form').value.trim(),
+            cost: document.getElementById('cost').value,
+            price: document.getElementById('price').value,
+            quantity: document.getElementById('quantity').value,
+            packaging: document.getElementById('packaging').value.trim(),
+            barcode: document.getElementById('barcode').value.trim(),
+            expiry: document.getElementById('expiry').value
+        };
+        const medicines = getMedicinesFromStorage();
+        medicines.push(newMedicine);
+        saveMedicinesToStorage(medicines);
+        form.reset();
+        alert('تمت إضافة المادة بنجاح.');
+        displayLastAddedItem();
+    });
+    
+    // === معالجة نموذج آخر مادة مضافة ===
+    lastMedicineForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const idToUpdate = Number(document.getElementById('last-id').value);
+        if (!idToUpdate) return;
+
+        let medicines = getMedicinesFromStorage();
+        const itemIndex = medicines.findIndex(med => med.id === idToUpdate);
+
+        if (itemIndex > -1) {
+            medicines[itemIndex].name = document.getElementById('last-name').value.trim();
+            medicines[itemIndex].dosageForm = document.getElementById('last-dosage-form').value.trim();
+            medicines[itemIndex].cost = document.getElementById('last-cost').value;
+            medicines[itemIndex].price = document.getElementById('last-price').value;
+            medicines[itemIndex].quantity = document.getElementById('last-quantity').value;
+            medicines[itemIndex].packaging = document.getElementById('last-packaging').value.trim();
+            medicines[itemIndex].barcode = document.getElementById('last-barcode').value.trim();
+            medicines[itemIndex].expiry = document.getElementById('last-expiry').value;
+            saveMedicinesToStorage(medicines);
+            alert('تم تحديث آخر مادة بنجاح.');
+        } else {
+            alert('خطأ: لم يتم العثور على المادة.');
+        }
+    });
+
+    deleteLastBtn.addEventListener('click', () => {
+        const idToDelete = Number(document.getElementById('last-id').value);
+        if (!idToDelete) return;
+
+        if (confirm('هل أنت متأكد من حذف آخر مادة تم إضافتها؟')) {
+            let medicines = getMedicinesFromStorage();
+            if (medicines.length > 0 && medicines[medicines.length - 1].id === idToDelete) {
+                medicines.pop(); // Remove the last element
+                saveMedicinesToStorage(medicines);
+                alert('تم حذف آخر مادة بنجاح.');
+                displayLastAddedItem(); // Refresh view
+            } else {
+                alert('خطأ: هذه المادة ليست هي الأخيرة التي تمت إضافتها.');
+            }
+        }
+    });
+
+    // === معالجة أحداث بطاقات المخزون ===
+    inventoryCardsView.addEventListener('click', (e) => {
+        const target = e.target.closest('button');
+        if (!target) return;
+        const id = Number(target.dataset.id);
+
+        if (target.classList.contains('btn-edit')) {
+            currentlyEditingId = id;
+            refreshInventoryTable();
+        } else if (target.classList.contains('btn-delete')) {
+            if (confirm('هل أنت متأكد من رغبتك في حذف هذه المادة؟')) {
+                let medicines = getMedicinesFromStorage().filter(med => med.id !== id);
+                saveMedicinesToStorage(medicines);
+                refreshInventoryTable();
+            }
+        } else if (target.classList.contains('btn-save')) {
+            const card = target.closest('.inventory-card');
+            let medicines = getMedicinesFromStorage();
+            const medicineIndex = medicines.findIndex(med => med.id === id);
+
+            if (medicineIndex > -1) {
+                const packagingInput = card.querySelector('input[data-field="packaging"]');
+                const piecesInput = card.querySelector('input[data-field="pieces"]');
+                const packaging = parseInt(packagingInput.value) || 0;
+                const pieces = parseInt(piecesInput.value) || 0;
+
+                if (packaging > 0) {
+                    medicines[medicineIndex].quantity = (pieces / packaging).toFixed(4);
+                } else {
+                    medicines[medicineIndex].quantity = 0;
+                }
+                
+                card.querySelectorAll('input[data-field]').forEach(input => {
+                    const field = input.dataset.field;
+                    if (field !== 'pieces') {
+                         medicines[medicineIndex][field] = typeof input.value === 'string' ? input.value.trim() : input.value;
+                    }
+                });
+                saveMedicinesToStorage(medicines);
+            }
+            currentlyEditingId = null;
+            refreshInventoryTable();
+        } else if (target.classList.contains('btn-cancel')) {
+            currentlyEditingId = null;
+            refreshInventoryTable();
+        }
+    });
+
+    // === البحث الفوري في المخزون ===
+    medicineSearchInput.addEventListener('input', () => {
+        currentPage = 1;
+        refreshInventoryTable();
+    });
+
+    // === أزرار التنقل بين صفحات المخزون ===
+    prevPageBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; refreshInventoryTable(); } });
+    nextPageBtn.addEventListener('click', () => { currentPage++; refreshInventoryTable(); });
+
+    // === زر مسح الحقول في نموذج الإضافة ===
+    clearBtn.addEventListener('click', () => form.reset());
+
+    // === زر مسح كل المواد ===
+    clearAllBtn.addEventListener('click', () => {
+        if (checkPassword()) {
+            if (confirm('تحذير! هل أنت متأكد تماماً من رغبتك في حذف جميع المواد؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                saveMedicinesToStorage([]);
+                currentPage = 1;
+                refreshInventoryTable();
+                alert('تم حذف جميع المواد بنجاح.');
+            }
+        } else { alert('الرقم السري غير صحيح. لم يتم حذف أي شيء.'); }
+    });
+
+    // === معالجة رفع ملف Excel ===
+    excelUploadInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates:true });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(worksheet);
+                if (json.length === 0) { alert('ملف Excel فارغ أو غير منسق بشكل صحيح.'); return; }
+                let medicines = getMedicinesFromStorage();
+                let newMedicinesCount = 0;
+                json.forEach(row => {
+                    if (row['اسم المادة'] && row['التكلفة'] && row['سعر البيع']) {
+                        medicines.push({
+                            id: Date.now() + Math.random(),
+                            name: String(row['اسم المادة']).trim(),
+                            dosageForm: String(row['الشكل الدوائي'] || '').trim(),
+                            cost: row['التكلفة'],
+                            price: row['سعر البيع'],
+                            quantity: row['الكمية'] || '',
+                            packaging: String(row['تعبئة'] || '').trim(),
+                            barcode: String(row['باركود'] || '').trim(),
+                            expiry: row['تاريخ النفاذ'] instanceof Date ? row['تاريخ النفاذ'].toISOString().split('T')[0] : (row['تاريخ النفاذ'] || '')
+                        });
+                        newMedicinesCount++;
+                    }
+                });
+                if (newMedicinesCount > 0) {
+                    saveMedicinesToStorage(medicines);
+                    alert(`تم إضافة ${newMedicinesCount} مادة بنجاح من ملف Excel.`);
+                } else { alert('لم يتم العثور على مواد صالحة للإضافة. يرجى التحقق من أسماء الأعمدة.'); }
+            } catch (error) { console.error("Error processing Excel file:", error); alert('حدث خطأ أثناء معالجة ملف Excel.'); }
+            finally { excelUploadInput.value = ''; }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    // ===============================================
+    // =========== منطق واجهة البيع (POS) ===========
+    // ===============================================
+
+    const updateClock = () => {
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit', hour12: true });
+        posClock.textContent = timeString;
+    };
+
+    const updateCartRowNumbers = () => {
+        const cartRows = salesCartTbody.querySelectorAll('tr');
+        cartRows.forEach((row, index) => {
+            row.cells[0].textContent = index + 1;
+        });
+    };
+    
+    const updateTotals = () => {
+        let subtotal = 0;
+        const cartRows = salesCartTbody.querySelectorAll('tr');
+        cartRows.forEach(row => {
+            const quantity = parseInt(row.querySelector('.quantity-input').value) || 0;
+            const price = parseFloat(row.querySelector('.price').textContent) || 0;
+            const rowTotal = quantity * price;
+            row.querySelector('.total').textContent = Math.round(rowTotal).toLocaleString('en-US');
+            subtotal += rowTotal;
+        });
+
+        subtotalDisplay.textContent = Math.round(subtotal).toLocaleString('en-US');
+        discountDisplay.textContent = Math.round(currentDiscount).toLocaleString('en-US');
+        const grandTotal = subtotal - currentDiscount;
+        grandTotalDisplay.textContent = Math.round(grandTotal).toLocaleString('en-US');
+    };
+
+    posSearchInput.addEventListener('input', () => {
+        const term = posSearchInput.value.toLowerCase().trim();
+        posSearchResults.innerHTML = '';
+        if (term.length < 1) return;
+
+        const medicines = getMedicinesFromStorage();
+        const results = medicines.filter(med => {
+            const name = String(med.name || '').trim().toLowerCase();
+            const barcode = String(med.barcode || '').trim().toLowerCase();
+            return name.includes(term) || barcode.includes(term);
+        }).slice(0, 10);
+
+        results.forEach(med => {
+            const div = document.createElement('div');
+            div.textContent = `${med.name} (المتوفر: ${med.quantity || 0} باكيت)`;
+            div.dataset.id = med.id;
+            div.addEventListener('click', () => {
+                addMedicineToCart(med.id);
+                posSearchInput.value = '';
+                posSearchResults.innerHTML = '';
+            });
+            posSearchResults.appendChild(div);
+        });
+    });
+    
+    const addMedicineToCart = (medId) => {
+        const tableWrapper = salesCartTbody.closest('.table-wrapper');
+        const existingRow = salesCartTbody.querySelector(`tr[data-id="${medId}"]`);
+        if (existingRow) {
+            const quantityInput = existingRow.querySelector('.quantity-input');
+            quantityInput.value = parseInt(quantityInput.value) + 1;
+            if (tableWrapper) { tableWrapper.scrollTop = tableWrapper.scrollHeight; }
+            updateTotals();
+            return;
+        }
+
+        const medicines = getMedicinesFromStorage();
+        const med = medicines.find(m => m.id == medId);
+        if (!med) return;
+
+        const tr = document.createElement('tr');
+        tr.dataset.id = med.id;
+        
+        const piecesPerPack = parseInt(med.packaging) || 1;
+        const packPrice = parseFloat(med.price) || 0;
+        const piecePrice = packPrice / piecesPerPack;
+        const packCost = parseFloat(med.cost) || 0;
+        const pieceCost = packCost / piecesPerPack;
+
+        const priceToUse = sellAtCostActive 
+            ? (saleByPackage ? packCost : pieceCost)
+            : (saleByPackage ? packPrice : piecePrice);
+
+        const unitLabel = saleByPackage ? '(باكيت)' : '(مفرد)';
+
+        tr.dataset.packPrice = packPrice;
+        tr.dataset.packCost = packCost;
+        tr.dataset.piecesPerPack = piecesPerPack;
+        tr.dataset.baseName = med.name;
+
+        tr.innerHTML = `
+            <td>${salesCartTbody.rows.length + 1}</td>
+            <td>${med.name} ${unitLabel}</td>
+            <td><input type="number" class="quantity-input" value="1" min="1"></td>
+            <td class="price">${Math.round(priceToUse)}</td>
+            <td class="total"></td>
+            <td><button class="btn-delete-item">🗑️</button></td>
+        `;
+        salesCartTbody.appendChild(tr);
+        if (tableWrapper) { tableWrapper.scrollTop = tableWrapper.scrollHeight; }
+        updateTotals();
+    };
+
+    salesCartTbody.addEventListener('input', (e) => {
+        if (e.target.classList.contains('quantity-input')) {
+            updateTotals();
+        }
+    });
+
+    salesCartTbody.addEventListener('click', (e) => {
+        if (e.target.classList.contains('btn-delete-item')) {
+            e.target.closest('tr').remove();
+            updateTotals();
+            updateCartRowNumbers();
+        }
+    });
+    
+    const updateAllCartPrices = () => {
+        const cartRows = salesCartTbody.querySelectorAll('tr');
+        cartRows.forEach(row => {
+            const nameCell = row.cells[1];
+            const priceCell = row.querySelector('.price');
+            const baseName = row.dataset.baseName;
+            
+            const packPrice = parseFloat(row.dataset.packPrice) || 0;
+            const packCost = parseFloat(row.dataset.packCost) || 0;
+            const piecesPerPack = parseInt(row.dataset.piecesPerPack) || 1;
+            const piecePrice = packPrice / piecesPerPack;
+            const pieceCost = packCost / piecesPerPack;
+
+            let priceToUse;
+            let unitLabel;
+
+            if (saleByPackage) {
+                priceToUse = sellAtCostActive ? packCost : packPrice;
+                unitLabel = '(باكيت)';
+            } else {
+                priceToUse = sellAtCostActive ? pieceCost : piecePrice;
+                unitLabel = '(مفرد)';
+            }
+
+            priceCell.textContent = Math.round(priceToUse);
+            nameCell.textContent = `${baseName} ${unitLabel}`;
+        });
+        updateTotals();
+    };
+    
+    saleModeToggle.addEventListener('click', () => {
+        saleByPackage = !saleByPackage;
+        saleModeToggle.textContent = saleByPackage ? 'البيع بالباكيت' : 'البيع بالمفرد';
+        saleModeToggle.classList.toggle('active', !saleByPackage);
+        updateAllCartPrices();
+    });
+    
+    const updateSellAtCostButtonState = () => {
+        sellAtCostBtn.classList.toggle('active', sellAtCostActive);
+    };
+
+    sellAtCostBtn.addEventListener('click', () => {
+        sellAtCostActive = !sellAtCostActive;
+        updateSellAtCostButtonState();
+        updateAllCartPrices();
+    });
+
+    applyDiscountBtn.addEventListener('click', () => {
+        const newDiscount = prompt('أدخل مبلغ الخصم:', currentDiscount);
+        if (newDiscount !== null) {
+            const discountValue = parseFloat(newDiscount);
+            currentDiscount = isNaN(discountValue) ? 0 : discountValue;
+            updateTotals();
+        }
+    });
+
+    const printInvoice = (saleData) => {
+        const invoiceNumber = saleData.invoiceNumber;
+        const saleDate = new Date(saleData.date).toLocaleDateString('ar-IQ');
+
+        let itemsHtml = '';
+        saleData.items.forEach(item => {
+            itemsHtml += `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.quantity} ${item.unit}</td>
+                    <td>${item.total.toLocaleString('en-US')}</td>
+                </tr>
+            `;
+        });
+
+        const invoiceHtml = `
+            <html>
+            <head>
+                <title>فاتورة ${invoiceNumber}</title>
+                 <link rel="preconnect" href="https://fonts.googleapis.com">
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+                <style>
+                    body { font-family: 'Cairo', sans-serif; direction: rtl; margin: 0; padding: 0; }
+                    .invoice-box { width: 100%; height: 100%; margin: 0; padding: 20px; box-sizing: border-box; font-size: 16px; line-height: 1.6; color: #333; }
+                    .invoice-header { text-align: center; margin-bottom: 20px; }
+                    .invoice-header h1 { font-size: 2.2em; margin: 0; color: #000; }
+                    .invoice-header p { margin: 5px 0; font-size: 1.1em; }
+                    table { width: 100%; line-height: inherit; text-align: right; border-collapse: collapse; margin-top: 20px; }
+                    table th, table td { padding: 12px; border-bottom: 1px solid #ddd; }
+                    table th { background-color: #f2f2f2; font-size: 1.1em; }
+                    .summary-section { margin-top: 40px; width: 100%; display: flex; justify-content: flex-end; }
+                    .summary-table { width: 50%; max-width: 400px; }
+                    .summary-table td { border: none; padding: 8px 10px; font-size: 1.2em; }
+                    .summary-table tr.total td { font-weight: bold; font-size: 1.4em; border-top: 2px solid #333; padding-top: 10px; }
+                </style>
+            </head>
+            <body>
+                <div class="invoice-box">
+                    <div class="invoice-header">
+                        <h1>صيدلية كنز الشفاء</h1>
+                        <p>ام قصر – شارع 11</p>
+                        <p>هاتف: 07822934664</p>
+                        <hr style="border: 1px dashed black; margin-top: 15px; margin-bottom: 15px;">
+                        <p>رقم الفاتورة: ${invoiceNumber}</p>
+                        <p>التاريخ: ${saleDate}</p>
+                    </div>
+                    <table>
+                        <thead> <tr> <th>اسم المادة</th> <th>العدد</th> <th>التكلفة</th> </tr> </thead>
+                        <tbody> ${itemsHtml} </tbody>
+                    </table>
+                    <div class="summary-section">
+                        <table class="summary-table">
+                             <tr> <td>المجموع</td> <td>${saleData.totals.subtotal.toLocaleString('en-US')} د.ع</td> </tr>
+                            <tr> <td>الخصم</td> <td>${saleData.totals.discount.toLocaleString('en-US')} د.ع</td> </tr>
+                            <tr class="total"> <td>المجموع الكلي</td> <td>${saleData.totals.grandTotal.toLocaleString('en-US')} د.ع</td> </tr>
+                        </table>
+                    </div>
+                </div>
+            </body>
+            </html>
+        `;
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(invoiceHtml);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    };
+
+    const processSale = () => {
+        const cartRows = salesCartTbody.querySelectorAll('tr');
+        if (cartRows.length === 0) {
+            alert('عربة البيع فارغة!');
+            return;
+        }
+
+        let saleItems = [];
+        let medicines = getMedicinesFromStorage();
+
+        cartRows.forEach(row => {
+            const id = Number(row.dataset.id);
+            const quantitySold = parseInt(row.querySelector('.quantity-input').value);
+            const unitPrice = parseFloat(row.querySelector('.price').textContent);
+            const itemTotal = quantitySold * unitPrice;
+            const isPackageSale = row.cells[1].textContent.includes('باكيت');
+
+            saleItems.push({
+                id: id,
+                name: row.dataset.baseName,
+                quantity: quantitySold,
+                unit: isPackageSale ? 'باكيت' : 'شريط',
+                total: Math.round(itemTotal),
+                status: 'Sold'
+            });
+
+            const medIndex = medicines.findIndex(med => med.id === id);
+            if (medIndex > -1) {
+                const piecesPerPack = parseInt(medicines[medIndex].packaging) || 1;
+                const quantityInPacks = isPackageSale ? quantitySold : (quantitySold / piecesPerPack);
+                const currentQuantity = parseFloat(medicines[medIndex].quantity) || 0;
+                medicines[medIndex].quantity = (currentQuantity - quantityInPacks).toFixed(2);
+            }
+        });
+        
+        const subtotal = saleItems.reduce((acc, item) => acc + item.total, 0);
+        const grandTotal = subtotal - currentDiscount;
+        const currentInvoiceNumber = getNextInvoiceNumber();
+
+        const newSale = {
+            invoiceNumber: currentInvoiceNumber,
+            date: new Date().toISOString(),
+            user: currentUser, // ** إضافة المستخدم الذي قام بالبيع
+            items: saleItems,
+            totals: {
+                subtotal: Math.round(subtotal),
+                discount: currentDiscount,
+                grandTotal: Math.round(grandTotal)
+            }
+        };
+
+        const history = getSalesHistory();
+        history.push(newSale);
+        saveSalesHistory(history);
+        saveMedicinesToStorage(medicines);
+        incrementInvoiceNumber();
+
+        if (autoPrintEnabled) {
+            printInvoice(newSale);
+        }
+
+        alert('تمت عملية البيع بنجاح!');
+        salesCartTbody.innerHTML = '';
+        currentDiscount = 0;
+        updateTotals();
+        
+        if (sellAtCostActive) {
+            sellAtCostActive = false;
+            updateSellAtCostButtonState();
+        }
+    };
+    
+    directSaleBtn.addEventListener('click', processSale);
+    creditSaleBtn.addEventListener('click', processSale);
+    
+    toggleAutoPrintBtn.addEventListener('click', () => {
+        autoPrintEnabled = !autoPrintEnabled;
+        toggleAutoPrintBtn.textContent = `طباعة تلقائية: ${autoPrintEnabled ? 'مشغل' : 'معطل'}`;
+    });
+
+    // ===============================================
+    // =========== منطق شاشة الرصيد ===========
+    // ===============================================
+
+    const renderBalanceTable = () => {
+        const allMedicines = getMedicinesFromStorage();
+        const searchTerm = balanceSearchInput.value.toLowerCase().trim();
+        balanceTbody.innerHTML = '';
+        
+        const filteredMedicines = searchTerm
+            ? allMedicines.filter(med => {
+                const name = String(med.name || '').toLowerCase();
+                const barcode = String(med.barcode || '').toLowerCase();
+                return name.includes(searchTerm) || barcode.includes(searchTerm);
+            })
+            : allMedicines;
+
+        const totalPages = Math.ceil(filteredMedicines.length / balanceItemsPerPage) || 1;
+        if (balanceCurrentPage > totalPages) balanceCurrentPage = totalPages;
+
+        const startIndex = (balanceCurrentPage - 1) * balanceItemsPerPage;
+        const paginatedMedicines = filteredMedicines.slice(startIndex, startIndex + balanceItemsPerPage);
+
+        if (paginatedMedicines.length === 0) {
+            balanceTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">لا يوجد مواد مطابقة للبحث.</td></tr>';
+        } else {
+             paginatedMedicines.forEach(med => {
+                const tr = document.createElement('tr');
+                tr.dataset.id = med.id;
+                tr.dataset.quantityDecimal = med.quantity || 0;
+
+                const packaging = parseInt(med.packaging) || 0;
+                const quantity = parseFloat(med.quantity) || 0;
+                
+                const fullPacks = Math.floor(quantity);
+                const remainingPieces = Math.round((quantity - fullPacks) * packaging);
+                const formattedQuantity = `${fullPacks} باكيت + ${remainingPieces} شريط`;
+                const totalPieces = Math.floor(packaging * quantity);
+
+                tr.innerHTML = `
+                    <td>${med.name}</td>
+                    <td data-field="packaging" contenteditable="true">${packaging}</td>
+                    <td data-field="quantity">${formattedQuantity}</td>
+                    <td data-field="pieces" contenteditable="true">${totalPieces}</td>
+                    <td data-field="price" contenteditable="true">${med.price || 0}</td>
+                `;
+                balanceTbody.appendChild(tr);
+            });
+        }
+       
+        balancePageInfoSpan.textContent = `صفحة ${balanceCurrentPage} من ${totalPages}`;
+        balancePrevPageBtn.disabled = balanceCurrentPage === 1;
+        balanceNextPageBtn.disabled = balanceCurrentPage === totalPages;
+    };
+
+    balanceSearchInput.addEventListener('input', () => {
+        balanceCurrentPage = 1;
+        renderBalanceTable();
+    });
+    
+    balancePrevPageBtn.addEventListener('click', () => {
+        if (balanceCurrentPage > 1) {
+            balanceCurrentPage--;
+            renderBalanceTable();
+        }
+    });
+
+    balanceNextPageBtn.addEventListener('click', () => {
+        const allMedicines = getMedicinesFromStorage();
+        const searchTerm = balanceSearchInput.value.toLowerCase().trim();
+        const filteredMedicines = searchTerm
+            ? allMedicines.filter(med => String(med.name || '').toLowerCase().includes(searchTerm) || String(med.barcode || '').toLowerCase().includes(searchTerm))
+            : allMedicines;
+        const totalPages = Math.ceil(filteredMedicines.length / balanceItemsPerPage) || 1;
+
+        if (balanceCurrentPage < totalPages) {
+            balanceCurrentPage++;
+            renderBalanceTable();
+        }
+    });
+
+    // --- START: تعديل منطق التعديل في جدول الرصيد ---
+    balanceTbody.addEventListener('input', (e) => {
+        if (!e.target.hasAttribute('contenteditable')) return;
+
+        const tr = e.target.closest('tr');
+        if (tr) {
+            // إضافة الصف إلى قائمة التغييرات
+            modifiedBalanceRows.add(tr.dataset.id);
+            balanceHasUnsavedChanges = true;
+
+            // نقل الصف المعدل إلى الأعلى
+            balanceTbody.prepend(tr);
+            
+            // إضافة تمييز مرئي للصف
+            tr.classList.add('modified-row');
+        }
+
+        // تحديث الكمية بناءً على التعديل
+        const editedField = e.target.dataset.field;
+        const packagingCell = tr.querySelector('[data-field="packaging"]');
+        const quantityDisplayCell = tr.querySelector('[data-field="quantity"]');
+        const quantityPieceCell = tr.querySelector('[data-field="pieces"]');
+        let packaging = parseInt(packagingCell.textContent) || 0;
+        
+        if (editedField === 'pieces' || editedField === 'packaging') {
+            if (packaging > 0) {
+                const totalPieces = parseInt(quantityPieceCell.textContent) || 0;
+                const newDecimalQuantity = totalPieces / packaging;
+                const fullPacks = Math.floor(newDecimalQuantity);
+                const remainingPieces = totalPieces % packaging;
+                quantityDisplayCell.textContent = `${fullPacks} باكيت + ${remainingPieces} شريط`;
+                tr.dataset.quantityDecimal = newDecimalQuantity.toFixed(4);
+            }
+        }
+    });
+    // --- END: تعديل منطق التعديل ---
+
+    balanceTbody.addEventListener('keydown', (e) => {
+        if (e.target.hasAttribute('contenteditable') && e.key === 'Enter') {
+            e.preventDefault();
+            e.target.blur();
+        }
+    });
+
+    // --- START: دالة جديدة لحفظ التغييرات ---
+    const saveBalanceChanges = () => {
+        let medicines = getMedicinesFromStorage();
+        let changesCount = 0;
+
+        // المرور فقط على التغييرات المسجلة
+        modifiedBalanceRows.forEach(id => {
+            const medIndex = medicines.findIndex(med => String(med.id) === id);
+            if (medIndex > -1) {
+                const row = balanceTbody.querySelector(`tr[data-id="${id}"]`);
+                if (row) {
+                    medicines[medIndex].packaging = row.querySelector('[data-field="packaging"]').textContent.trim();
+                    medicines[medIndex].quantity = row.dataset.quantityDecimal || 0;
+                    medicines[medIndex].price = row.querySelector('[data-field="price"]').textContent.trim();
+                    changesCount++;
+                }
+            }
+        });
+
+        if (changesCount > 0) {
+            saveMedicinesToStorage(medicines);
+            alert(`تم حفظ ${changesCount} من التغييرات بنجاح.`);
+        }
+
+        // إعادة تعيين الحالة بعد الحفظ
+        balanceHasUnsavedChanges = false;
+        modifiedBalanceRows.clear();
+        
+        // إعادة عرض الجدول لإزالة التمييز وإعادة الترتيب الصحيح
+        renderBalanceTable();
+    };
+
+    saveBalanceChangesBtn.addEventListener('click', () => {
+        if (!balanceHasUnsavedChanges) {
+            alert('لا توجد تغييرات لحفظها.');
+            return;
+        }
+        if (confirm('هل أنت متأكد من حفظ كل التغييرات؟')) {
+            saveBalanceChanges();
+        }
+    });
+    // --- END: دالة حفظ التغييرات ---
+    
+    
+    // ===============================================
+    // =========== NEW: منطق واجهة الهاتف ===========
+    // ===============================================
+
+    const renderMobileView = () => {
+        const allMedicines = getMedicinesFromStorage();
+        const searchTerm = mobileSearchInput.value.toLowerCase().trim();
+        mobileCardsContainer.innerHTML = '';
+        
+        const filteredMedicines = searchTerm
+            ? allMedicines.filter(med => String(med.name || '').toLowerCase().includes(searchTerm) || String(med.barcode || '').toLowerCase().includes(searchTerm))
+            : allMedicines;
+
+        const totalPages = Math.ceil(filteredMedicines.length / mobileItemsPerPage) || 1;
+        if (mobileCurrentPage > totalPages) mobileCurrentPage = totalPages;
+
+        const startIndex = (mobileCurrentPage - 1) * mobileItemsPerPage;
+        const paginatedMedicines = filteredMedicines.slice(startIndex, startIndex + mobileItemsPerPage);
+
+        if (paginatedMedicines.length === 0) {
+            mobileCardsContainer.innerHTML = '<p style="text-align:center;">لا يوجد مواد مطابقة للبحث.</p>';
+        } else {
+             paginatedMedicines.forEach(med => {
+                const card = document.createElement('div');
+                card.className = 'mobile-card';
+                card.dataset.id = med.id;
+                card.dataset.quantityDecimal = med.quantity || 0;
+
+                const packaging = parseInt(med.packaging) || 0;
+                const quantity = parseFloat(med.quantity) || 0;
+                
+                const fullPacks = Math.floor(quantity);
+                const remainingPieces = Math.round((quantity - fullPacks) * packaging);
+                const formattedQuantity = `${fullPacks} باكيت + ${remainingPieces} شريط`;
+                const totalPieces = Math.floor(packaging * quantity);
+
+                card.innerHTML = `
+                    <h4>${med.name}</h4>
+                    <div class="mobile-card-grid">
+                        <div class="mobile-card-item">
+                            <label>التعبئة</label>
+                            <div data-field="packaging" contenteditable="true">${packaging}</div>
+                        </div>
+                        <div class="mobile-card-item">
+                            <label>الكمية (مفرد)</label>
+                            <div data-field="pieces" contenteditable="true">${totalPieces}</div>
+                        </div>
+                        <div class="mobile-card-item">
+                            <label>الكمية (باكيت+شريط)</label>
+                            <div data-field="quantity">${formattedQuantity}</div>
+                        </div>
+                        <div class="mobile-card-item">
+                            <label>سعر البيع</label>
+                            <div data-field="price" contenteditable="true">${med.price || 0}</div>
+                        </div>
+                    </div>
+                `;
+                mobileCardsContainer.appendChild(card);
+            });
+        }
+       
+        mobilePageInfoSpan.textContent = `صفحة ${mobileCurrentPage} من ${totalPages}`;
+        mobilePrevPageBtn.disabled = mobileCurrentPage === 1;
+        mobileNextPageBtn.disabled = mobileCurrentPage === totalPages;
+    };
+
+    mobileSearchInput.addEventListener('input', () => {
+        mobileCurrentPage = 1;
+        renderMobileView();
+    });
+
+    mobilePrevPageBtn.addEventListener('click', () => { if (mobileCurrentPage > 1) { mobileCurrentPage--; renderMobileView(); } });
+    mobileNextPageBtn.addEventListener('click', () => { mobileCurrentPage++; renderMobileView(); });
+
+    mobileCardsContainer.addEventListener('input', (e) => {
+        if (!e.target.hasAttribute('contenteditable')) return;
+
+        const card = e.target.closest('.mobile-card');
+        const editedField = e.target.dataset.field;
+
+        const packagingCell = card.querySelector('[data-field="packaging"]');
+        const quantityDisplayCell = card.querySelector('[data-field="quantity"]');
+        const quantityPieceCell = card.querySelector('[data-field="pieces"]');
+
+        let packaging = parseInt(packagingCell.textContent) || 0;
+        
+        if (editedField === 'pieces' || editedField === 'packaging') {
+            packaging = parseInt(packagingCell.textContent) || 0;
+            if (packaging > 0) {
+                const totalPieces = parseInt(quantityPieceCell.textContent) || 0;
+                const newDecimalQuantity = totalPieces / packaging;
+                const fullPacks = Math.floor(newDecimalQuantity);
+                const remainingPieces = totalPieces % packaging;
+                quantityDisplayCell.textContent = `${fullPacks} باكيت + ${remainingPieces} شريط`;
+                card.dataset.quantityDecimal = newDecimalQuantity.toFixed(4);
+            }
+        }
+    });
+
+    saveMobileChangesBtn.addEventListener('click', () => {
+        if (!confirm('هل أنت متأكد من حفظ كل التغييرات الظاهرة في هذه الصفحة؟')) {
+            return;
+        }
+        let medicines = getMedicinesFromStorage();
+        const cards = mobileCardsContainer.querySelectorAll('.mobile-card');
+
+        cards.forEach(card => {
+            const id = Number(card.dataset.id);
+            const medIndex = medicines.findIndex(med => med.id === id);
+            if (medIndex > -1) {
+                medicines[medIndex].packaging = card.querySelector('[data-field="packaging"]').textContent.trim();
+                medicines[medIndex].quantity = card.dataset.quantityDecimal || 0;
+                medicines[medIndex].price = card.querySelector('[data-field="price"]').textContent.trim();
+            }
+        });
+
+        saveMedicinesToStorage(medicines);
+        alert('تم حفظ التغييرات بنجاح.');
+        renderMobileView();
+    });
+
+
+    // ===============================================
+    // =========== منطق الإرجاع المطور ===========
+    // ===============================================
+
+    const printReturnInvoice = (returnData) => {
+        const returnDate = new Date(returnData.returnDate).toLocaleString('ar-IQ');
+
+        let itemsHtml = '';
+        returnData.items.forEach(item => {
+            itemsHtml += `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.quantity} ${item.unit}</td>
+                    <td>${item.total.toLocaleString('en-US')}</td>
+                </tr>
+            `;
+        });
+
+        const invoiceHtml = `
+            <html>
+            <head>
+                <title>فاتورة إرجاع</title>
+                 <link rel="preconnect" href="https://fonts.googleapis.com">
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+                <style>
+                    body { font-family: 'Cairo', sans-serif; direction: rtl; margin: 0; padding: 0; }
+                    .invoice-box { width: 100%; height: 100%; margin: 0; padding: 20px; box-sizing: border-box; font-size: 16px; line-height: 1.6; color: #333; }
+                    .invoice-header { text-align: center; margin-bottom: 20px; }
+                    .invoice-header h1 { font-size: 2.2em; margin: 0; color: #000; }
+                    .invoice-header p { margin: 5px 0; font-size: 1.1em; }
+                    table { width: 100%; line-height: inherit; text-align: right; border-collapse: collapse; margin-top: 20px; }
+                    table th, table td { padding: 12px; border-bottom: 1px solid #ddd; }
+                    table th { background-color: #f2f2f2; font-size: 1.1em; }
+                    .summary-section { margin-top: 40px; width: 100%; display: flex; justify-content: flex-end; }
+                    .summary-table { width: 50%; max-width: 400px; }
+                    .summary-table td { border: none; padding: 8px 10px; font-size: 1.2em; }
+                    .summary-table tr.total td { font-weight: bold; font-size: 1.4em; border-top: 2px solid #333; padding-top: 10px; color: #dc3545;}
+                </style>
+            </head>
+            <body>
+                <div class="invoice-box">
+                    <div class="invoice-header">
+                        <h1>صيدلية كنز الشفاء</h1>
+                        <h2>فاتورة إرجاع</h2>
+                        <hr style="border: 1px dashed black; margin-top: 15px; margin-bottom: 15px;">
+                        <p>مرجع فاتورة البيع: ${returnData.originalInvoiceNumber}</p>
+                        <p>تاريخ الإرجاع: ${returnDate}</p>
+                    </div>
+                    <table>
+                        <thead> <tr> <th>اسم المادة</th> <th>العدد المرجع</th> <th>المبلغ المسترجع</th> </tr> </thead>
+                        <tbody> ${itemsHtml} </tbody>
+                    </table>
+                    <div class="summary-section">
+                        <table class="summary-table">
+                            <tr class="total"> <td>المجموع المسترجع</td> <td>${returnData.totals.grandTotal.toLocaleString('en-US')} د.ع</td> </tr>
+                        </table>
+                    </div>
+                     <div style="text-align: center; margin-top: 30px;">
+                        <p>تم إرجاع المواد المذكورة أعلاه.</p>
+                    </div>
+                </div>
+            </body>
+            </html>
+        `;
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(invoiceHtml);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+        printWindow.close();
+    };
+    
+    const populateSalesHistoryModal = () => {
+        const history = getSalesHistory().sort((a, b) => b.invoiceNumber - a.invoiceNumber);
+        salesHistoryTbody.innerHTML = '';
+        if (history.length === 0) {
+            salesHistoryTbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">لا يوجد فواتير سابقة.</td></tr>';
+            return;
+        }
+
+        history.forEach(sale => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${sale.invoiceNumber}</td>
+                <td>${new Date(sale.date).toLocaleString('ar-IQ')}</td>
+                <td>${sale.totals.grandTotal.toLocaleString('en-US')} د.ع</td>
+                <td><button class="btn-primary" data-invoice-number="${sale.invoiceNumber}">عرض</button></td>
+            `;
+            salesHistoryTbody.appendChild(tr);
+        });
+    };
+    
+    const populateInvoiceDetails = (invoiceNumber) => {
+        currentViewedInvoiceNumber = invoiceNumber;
+        const history = getSalesHistory();
+        const sale = history.find(s => s.invoiceNumber == invoiceNumber);
+        if (!sale) return;
+
+        detailsInvoiceNumSpan.textContent = invoiceNumber;
+        returnsTbody.innerHTML = '';
+        let allItemsReturned = true;
+
+        sale.items.forEach(item => {
+            const isReturned = item.status === 'Returned';
+            if (!isReturned) allItemsReturned = false;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.name}</td>
+                <td>${item.quantity} (${item.unit})</td>
+                <td>${isReturned ? '<span class="status-returned">تم الإرجاع</span>' : 'مباعة'}</td>
+                <td>
+                    <button class="btn-secondary" data-item-id="${item.id}" ${isReturned ? 'disabled' : ''}>
+                        إرجاع
+                    </button>
+                </td>
+            `;
+            returnsTbody.appendChild(tr);
+        });
+        
+        returnFullBillBtn.disabled = allItemsReturned;
+    };
+
+
+    returnsBtn.addEventListener('click', () => {
+        populateSalesHistoryModal();
+        invoiceDetailsView.style.display = 'none';
+        salesHistoryView.style.display = 'block';
+        returnsModal.style.display = 'flex';
+    });
+
+    closeReturnsModalBtn.addEventListener('click', () => {
+        returnsModal.style.display = 'none';
+    });
+
+    backToHistoryBtn.addEventListener('click', () => {
+        invoiceDetailsView.style.display = 'none';
+        salesHistoryView.style.display = 'block';
+        currentViewedInvoiceNumber = null;
+    });
+    
+    salesHistoryTbody.addEventListener('click', (e) => {
+        if(e.target.tagName === 'BUTTON') {
+            const invoiceNum = e.target.dataset.invoiceNumber;
+            populateInvoiceDetails(invoiceNum);
+            salesHistoryView.style.display = 'none';
+            invoiceDetailsView.style.display = 'block';
+        }
+    });
+
+    const performReturn = (invoiceNumber, itemId = null) => {
+        let history = getSalesHistory();
+        const saleIndex = history.findIndex(s => s.invoiceNumber == invoiceNumber);
+        if (saleIndex === -1) return;
+
+        let medicines = getMedicinesFromStorage();
+        let itemsToReturn = itemId ? history[saleIndex].items.filter(i => i.id == itemId) : history[saleIndex].items;
+        
+        let itemsForReturnInvoice = [];
+        let totalReturnValue = 0;
+
+        itemsToReturn.forEach(itemToReturn => {
+            if (itemToReturn.status === 'Returned') return;
+
+            itemsForReturnInvoice.push({
+                name: itemToReturn.name,
+                quantity: itemToReturn.quantity,
+                unit: itemToReturn.unit,
+                total: itemToReturn.total
+            });
+            totalReturnValue += itemToReturn.total;
+
+            const medIndex = medicines.findIndex(m => m.id === itemToReturn.id);
+            if (medIndex > -1) {
+                const piecesPerPack = parseInt(medicines[medIndex].packaging) || 1;
+                const quantityInPacks = itemToReturn.unit === 'باكيت' ? itemToReturn.quantity : (itemToReturn.quantity / piecesPerPack);
+                
+                medicines[medIndex].quantity = (parseFloat(medicines[medIndex].quantity) || 0) + quantityInPacks;
+            }
+            itemToReturn.status = 'Returned';
+        });
+
+        if (itemsForReturnInvoice.length > 0) {
+            saveMedicinesToStorage(medicines);
+            saveSalesHistory(history);
+
+            if (confirm('تم الإرجاع بنجاح. هل تريد طباعة فاتورة إرجاع؟')) {
+                const returnData = {
+                    originalInvoiceNumber: invoiceNumber,
+                    returnDate: new Date().toISOString(),
+                    items: itemsForReturnInvoice,
+                    totals: {
+                        grandTotal: totalReturnValue
+                    }
+                };
+                printReturnInvoice(returnData);
+            }
+            
+            populateInvoiceDetails(invoiceNumber);
+        }
+    };
+
+    returnsTbody.addEventListener('click', (e) => {
+        if(e.target.tagName === 'BUTTON' && !e.target.disabled) {
+            const itemId = Number(e.target.dataset.itemId);
+            if (confirm('هل أنت متأكد من إرجاع هذه المادة؟')) {
+                performReturn(currentViewedInvoiceNumber, itemId);
+            }
+        }
+    });
+
+    returnFullBillBtn.addEventListener('click', () => {
+        if (confirm('هل أنت متأكد من إرجاع كامل مواد الفاتورة؟')) {
+            performReturn(currentViewedInvoiceNumber);
+        }
+    });
+    
+    // ===============================================
+    // ============= منطق التقارير ===================
+    // ===============================================
+    
+    const updateReportSummaries = () => {
+        const medicines = getMedicinesFromStorage();
+        let totalCost = 0;
+        let totalPrice = 0;
+
+        medicines.forEach(med => {
+            const quantity = parseFloat(med.quantity) || 0;
+            const cost = parseFloat(med.cost) || 0;
+            const price = parseFloat(med.price) || 0;
+            
+            totalCost += quantity * cost;
+            totalPrice += quantity * price;
+        });
+
+        const totalProfit = totalPrice - totalCost;
+
+        totalCostDisplay.textContent = Math.round(totalCost).toLocaleString('en-US');
+        totalPriceDisplay.textContent = Math.round(totalPrice).toLocaleString('en-US');
+        totalProfitDisplay.textContent = Math.round(totalProfit).toLocaleString('en-US');
+    };
+    
+    applyProfitMarginBtn.addEventListener('click', () => {
+        if (!checkPassword()) {
+            alert('الرقم السري غير صحيح. تم إلغاء العملية.');
+            return;
+        }
+
+        const profitMargin = parseFloat(profitMarginInput.value);
+        if (isNaN(profitMargin) || profitMargin < 1 || profitMargin > 100) {
+            alert('الرجاء إدخال نسبة ربح صحيحة بين 1 و 100.');
+            return;
+        }
+
+        if (confirm(`هل أنت متأكد من تغيير سعر البيع لجميع المواد بنسبة ربح ${profitMargin}%؟ لا يمكن التراجع عن هذا الإجراء.`)) {
+            let medicines = getMedicinesFromStorage();
+            medicines.forEach(med => {
+                const cost = parseFloat(med.cost) || 0;
+                const newPrice = cost + (cost * profitMargin / 100);
+                med.price = Math.round(newPrice);
+            });
+
+            saveMedicinesToStorage(medicines);
+            alert('تم تحديث أسعار البيع بنجاح.');
+            updateReportSummaries();
+            profitMarginInput.value = '';
+        }
+    });
+
+
+    const exportInventoryToExcel = () => {
+        const medicines = getMedicinesFromStorage();
+        if (medicines.length === 0) {
+            alert('لا يوجد مواد في المخزون لتصديرها.');
+            return;
+        }
+
+        // *** تعديل هنا ***: إعادة ترتيب الكائنات لتطابق الترتيب المطلوب في الإكسل
+        const dataToExport = medicines.map(med => ({
+            'اسم المادة': med.name,
+            'الشكل الدوائي': med.dosageForm,
+            'التكلفة': med.cost,
+            'سعر البيع': med.price,
+            'الكمية': med.quantity,
+            'تعبئة': med.packaging,
+            'باركود': med.barcode,
+            'تاريخ النفاذ': med.expiry
+        }));
+        
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Inventory");
+        XLSX.writeFile(workbook, "تقرير_المخزون.xlsx");
+    };
+
+    const exportToDoc = (elementHtml, fileName) => {
+        const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' "+
+            "xmlns:w='urn:schemas-microsoft-com:office:word' "+
+            "xmlns='http://www.w3.org/TR/REC-html40'>"+
+            "<head><meta charset='utf-8'><title>Export HTML to Word</title></head><body>";
+        const footer = "</body></html>";
+        const sourceHTML = header + elementHtml + footer;
+        
+        const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
+        const fileDownload = document.createElement("a");
+        document.body.appendChild(fileDownload);
+        fileDownload.href = source;
+        fileDownload.download = fileName;
+        fileDownload.click();
+        document.body.removeChild(fileDownload);
+    };
+
+    const exportInventoryToWord = () => {
+        const medicines = getMedicinesFromStorage();
+        if (medicines.length === 0) {
+            alert('لا يوجد مواد في المخزون لتصديرها.');
+            return;
+        }
+
+        let tableHtml = `<div dir="rtl"><h1>تقرير رصيد المخزون</h1><table border="1" style="width:100%; border-collapse: collapse;">
+            <thead>
+                <tr>
+                    <th>اسم المادة</th>
+                    <th>الكمية (باكيت)</th>
+                    <th>تكلفة الباكيت</th>
+                    <th>سعر الباكيت</th>
+                    <th>تاريخ النفاذ</th>
+                </tr>
+            </thead>
+            <tbody>`;
+        
+        medicines.forEach(med => {
+            tableHtml += `
+                <tr>
+                    <td>${med.name || ''}</td>
+                    <td>${med.quantity || '0'}</td>
+                    <td>${med.cost || '0'}</td>
+                    <td>${med.price || '0'}</td>
+                    <td>${med.expiry || '-'}</td>
+                </tr>`;
+        });
+        
+        tableHtml += '</tbody></table></div>';
+        exportToDoc(tableHtml, 'تقرير_المخزون.doc');
+    };
+    
+    const exportSalesReportToWord = (period) => {
+        const history = getSalesHistory();
+        const now = new Date();
+        let filteredSales = [];
+        let reportTitle = "";
+
+        if (period === 'day') {
+            reportTitle = "تقرير المبيعات اليومي";
+            const today = now.setHours(0, 0, 0, 0);
+            filteredSales = history.filter(sale => new Date(sale.date).setHours(0, 0, 0, 0) === today);
+        } else if (period === 'week') {
+            reportTitle = "تقرير المبيعات الأسبوعي (آخر 7 أيام)";
+            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).setHours(0, 0, 0, 0);
+            filteredSales = history.filter(sale => new Date(sale.date).getTime() >= weekAgo);
+        } else if (period === 'month') {
+            reportTitle = "تقرير المبيعات الشهري";
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).setHours(0, 0, 0, 0);
+            filteredSales = history.filter(sale => new Date(sale.date).getTime() >= startOfMonth);
+        }
+
+        if (filteredSales.length === 0) {
+            alert(`لا توجد مبيعات في الفترة المحددة (${period === 'day' ? 'يوم' : period === 'week' ? 'اسبوع' : 'شهر'}).`);
+            return;
+        }
+
+        let reportHtml = `<div dir="rtl"><h1>${reportTitle}</h1><p>تاريخ التقرير: ${now.toLocaleString('ar-IQ')}</p>`;
+        let totalSalesAmount = 0;
+        
+        filteredSales.forEach(sale => {
+            reportHtml += `<hr><h3>فاتورة رقم: ${sale.invoiceNumber} (البائع: ${sale.user || 'غير معروف'})</h3>`;
+            reportHtml += `<p>التاريخ: ${new Date(sale.date).toLocaleString('ar-IQ')}</p>`;
+            reportHtml += `<table border="1" style="width:100%; border-collapse: collapse;">
+                <thead><tr><th>المادة</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>`;
+            sale.items.forEach(item => {
+                reportHtml += `<tr><td>${item.name}</td><td>${item.quantity} ${item.unit}</td><td>${item.total.toLocaleString('en-US')}</td></tr>`;
+            });
+            reportHtml += `</tbody></table>`;
+            reportHtml += `<p>المجموع: ${sale.totals.subtotal.toLocaleString('en-US')} | الخصم: ${sale.totals.discount.toLocaleString('en-US')} | <b>الإجمالي النهائي: ${sale.totals.grandTotal.toLocaleString('en-US')} د.ع</b></p>`;
+            totalSalesAmount += sale.totals.grandTotal;
+        });
+
+        reportHtml += `<hr><h2>ملخص التقرير</h2>
+                       <p><b>إجمالي مبلغ المبيعات للفترة: ${totalSalesAmount.toLocaleString('en-US')} د.ع</b></p>
+                       <p><b>عدد الفواتير: ${filteredSales.length}</b></p>`;
+        
+        reportHtml += '</div>';
+
+        const fileName = `تقرير_مبيعات_${period}.doc`;
+        exportToDoc(reportHtml, fileName);
+    };
+
+    exportInventoryExcelBtn.addEventListener('click', exportInventoryToExcel);
+    exportInventoryWordBtn.addEventListener('click', exportInventoryToWord);
+    exportSalesDayBtn.addEventListener('click', () => exportSalesReportToWord('day'));
+    exportSalesWeekBtn.addEventListener('click', () => exportSalesReportToWord('week'));
+    exportSalesMonthBtn.addEventListener('click', () => exportSalesReportToWord('month'));
+    
+
+    // ===============================================
+    // =========== منطق واجهة المستخدمين ===========
+    // ===============================================
+
+    const renderUsersView = () => {
+        const users = getUsersFromStorage();
+        const salesHistory = getSalesHistory();
+        userCardsGrid.innerHTML = '';
+
+        // التحقق إذا كان المدير وعرض زر الإضافة
+        const isManager = currentUser === 'حسين';
+        addUserBtn.style.display = isManager ? 'inline-block' : 'none';
+
+        users.forEach(user => {
+            const userSales = salesHistory.filter(sale => sale.user === user);
+            const totalSalesValue = userSales.reduce((sum, sale) => sum + sale.totals.grandTotal, 0);
+
+            const card = document.createElement('div');
+            card.className = 'user-card';
+            card.innerHTML = `
+                <div class="user-card-header">
+                    <h4>${user}</h4>
+                    ${isManager && user !== 'حسين' ? `<button class="btn-delete btn-delete-user" data-user="${user}">🗑️</button>` : ''}
+                </div>
+                <div class="user-card-body">
+                    <p>إجمالي المبيعات: <span>${totalSalesValue.toLocaleString('en-US')} د.ع</span></p>
+                    <p>عدد الفواتير: <span>${userSales.length}</span></p>
+                </div>
+                <div class="user-card-actions">
+                    <button class="btn-primary btn-export-user-report" data-user="${user}">تصدير تقرير المبيعات</button>
+                </div>
+            `;
+            userCardsGrid.appendChild(card);
+        });
+    };
+    
+    const exportUserSalesReportToWord = (userName) => {
+        const salesHistory = getSalesHistory();
+        const userSales = salesHistory.filter(sale => sale.user === userName);
+
+        if (userSales.length === 0) {
+            alert(`لا توجد مبيعات مسجلة للمستخدم: ${userName}`);
+            return;
+        }
+
+        let reportHtml = `<div dir="rtl"><h1>تقرير مبيعات: ${userName}</h1>`;
+        let totalSalesAmount = 0;
+        let allItemsSold = [];
+
+        userSales.forEach(sale => {
+            totalSalesAmount += sale.totals.grandTotal;
+            sale.items.forEach(item => {
+                const existingItem = allItemsSold.find(i => i.name === item.name && i.unit === item.unit);
+                if (existingItem) {
+                    existingItem.quantity += item.quantity;
+                } else {
+                    allItemsSold.push({ ...item });
+                }
+            });
+        });
+
+        reportHtml += `<h2>ملخص المبيعات</h2>
+                       <p><b>إجمالي مبلغ المبيعات: ${totalSalesAmount.toLocaleString('en-US')} د.ع</b></p>
+                       <p><b>عدد الفواتير: ${userSales.length}</b></p><hr>`;
+        
+        reportHtml += `<h2>المواد المباعة</h2>
+                       <table border="1" style="width:100%; border-collapse: collapse;">
+                       <thead><tr><th>اسم المادة</th><th>الكمية المباعة</th></tr></thead><tbody>`;
+
+        allItemsSold.forEach(item => {
+            reportHtml += `<tr><td>${item.name}</td><td>${item.quantity} ${item.unit}</td></tr>`;
+        });
+        
+        reportHtml += `</tbody></table></div>`;
+
+        const fileName = `تقرير_مبيعات_${userName}.doc`;
+        exportToDoc(reportHtml, fileName);
+    };
+
+    addUserBtn.addEventListener('click', () => {
+        const newUserName = prompt('الرجاء إدخال اسم المستخدم الجديد:');
+        if (newUserName && newUserName.trim() !== '') {
+            let users = getUsersFromStorage();
+            if (users.includes(newUserName)) {
+                alert('هذا المستخدم موجود بالفعل.');
+            } else {
+                users.push(newUserName);
+                saveUsersToStorage(users);
+                renderUsersView();
+                alert(`تمت إضافة المستخدم: ${newUserName}`);
+            }
+        }
+    });
+
+    userCardsGrid.addEventListener('click', (e) => {
+        const target = e.target;
+        if (target.classList.contains('btn-delete-user')) {
+            const userToDelete = target.dataset.user;
+            if (confirm(`هل أنت متأكد من حذف المستخدم: ${userToDelete}؟`)) {
+                let users = getUsersFromStorage();
+                users = users.filter(u => u !== userToDelete);
+                saveUsersToStorage(users);
+                renderUsersView();
+                alert(`تم حذف المستخدم: ${userToDelete}`);
+            }
+        } else if (target.classList.contains('btn-export-user-report')) {
+            const userToExport = target.dataset.user;
+            exportUserSalesReportToWord(userToExport);
+        }
+    });
+
+
+    // ===============================================
+    // ============= منطق الإعدادات ===================
+    // ===============================================
+    
+    const getAllData = () => ({
+        medicines: getMedicinesFromStorage(),
+        salesHistory: getSalesHistory(),
+        lastInvoiceNumber: localStorage.getItem('lastInvoiceNumber') || '0',
+        users: getUsersFromStorage() // تضمين المستخدمين في النسخ الاحتياطي
+    });
+    
+    const restoreAllData = (data) => {
+        if (data.medicines) saveMedicinesToStorage(data.medicines);
+        if (data.salesHistory) saveSalesHistory(data.salesHistory);
+        if (data.lastInvoiceNumber) localStorage.setItem('lastInvoiceNumber', data.lastInvoiceNumber);
+        if (data.users) saveUsersToStorage(data.users); // استعادة المستخدمين
+        alert('تم استعادة البيانات بنجاح.');
+        if(views.inventory.style.display !== 'none') refreshInventoryTable();
+    };
+
+    const applyDisplaySettings = () => {
+        const fontSizeLevel = localStorage.getItem('fontSizeLevel') || '5';
+        const displayScaleLevel = localStorage.getItem('displayScaleLevel') || '5';
+
+        const finalFontSize = 12 + parseInt(fontSizeLevel);
+        document.body.style.fontSize = `${finalFontSize}px`;
+
+        const finalScale = 0.75 + (parseInt(displayScaleLevel) * 0.05);
+        posContainer.style.zoom = finalScale;
+
+        fontSizeInput.value = fontSizeLevel;
+        displayScaleInput.value = displayScaleLevel;
+    };
+
+    const saveDisplaySettings = () => {
+        const fontSizeLevel = fontSizeInput.value;
+        const displayScaleLevel = displayScaleInput.value;
+
+        if (fontSizeLevel < 1 || fontSizeLevel > 10 || displayScaleLevel < 1 || displayScaleLevel > 10) {
+            alert('الرجاء إدخال قيم بين 1 و 10.');
+            return;
+        }
+
+        localStorage.setItem('fontSizeLevel', fontSizeLevel);
+        localStorage.setItem('displayScaleLevel', displayScaleLevel);
+
+        applyDisplaySettings();
+        alert('تم حفظ إعدادات العرض.');
+    };
+    saveDisplaySettingsBtn.addEventListener('click', saveDisplaySettings);
+    
+    exportSystemDataBtn.addEventListener('click', () => {
+        const data = getAllData();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup-${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        alert('تم تصدير البيانات بنجاح.');
+    });
+
+    importSystemDataInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (checkPassword()) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (confirm('هل أنت متأكد من استيراد هذه البيانات؟ سيتم الكتابة فوق البيانات الحالية.')) {
+                        restoreAllData(data);
+                    }
+                } catch (error) {
+                    alert('ملف غير صالح.');
+                } finally {
+                    importSystemDataInput.value = '';
+                }
+            };
+            reader.readAsText(file);
+        } else {
+            alert('الرقم السري غير صحيح. تم إلغاء عملية الاستيراد.');
+            importSystemDataInput.value = '';
+        }
+    });
+
+    clearSystemDataBtn.addEventListener('click', () => {
+        if (checkPassword()) {
+            if (confirm('تحذير! سيتم حذف جميع بيانات النظام (الأدوية، المبيعات، المستخدمين). هل أنت متأكد؟')) {
+                localStorage.removeItem('medicines');
+                localStorage.removeItem('salesHistory');
+                localStorage.removeItem('lastInvoiceNumber');
+                localStorage.removeItem('users'); // حذف المستخدمين أيضاً
+                alert('تم مسح جميع بيانات النظام.');
+                // إعادة تحميل الصفحة لإعادة تعيين كل شيء
+                location.reload();
+            }
+        } else {
+            alert('الرقم السري غير صحيح.');
+        }
+    });
+
+    const uploadToFirebase = () => {
+        if (!checkPassword()) {
+            alert('الرقم السري غير صحيح.');
+            return;
+        }
+        const data = getAllData();
+        const timestamp = new Date().toISOString();
+        database.ref('syncs/' + timestamp.replace(/\./g, '_')).set(data)
+            .then(() => {
+                alert('تمت المزامنة مع السحابة بنجاح.');
+                loadSyncHistory();
+            })
+            .catch(error => alert('فشلت المزامنة: ' + error.message));
+    };
+
+    const loadSyncHistory = async () => {
+        syncHistoryTbody.innerHTML = '<tr><td colspan="2" style="text-align: center;">جاري التحميل...</td></tr>';
+        try {
+            const snapshot = await database.ref('syncs').orderByKey().limitToLast(10).once('value');
+            const history = snapshot.val();
+            syncHistoryTbody.innerHTML = '';
+            if (!history) {
+                syncHistoryTbody.innerHTML = '<tr><td colspan="2" style="text-align: center;">لا يوجد سجل مزامنة.</td></tr>';
+                return;
+            }
+            const sortedKeys = Object.keys(history).sort().reverse();
+            sortedKeys.forEach(key => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${new Date(key.replace(/_/g, '.')).toLocaleString('ar-IQ')}</td>
+                    <td><button class="btn-secondary" data-sync-key="${key}">استرداد</button></td>
+                `;
+                syncHistoryTbody.appendChild(tr);
+            });
+        } catch (error) {
+            syncHistoryTbody.innerHTML = `<tr><td colspan="2" style="text-align: center;">فشل تحميل السجل: ${error.message}</td></tr>`;
+        }
+    };
+    
+    syncHistoryTbody.addEventListener('click', async (e) => {
+        if(e.target.classList.contains('btn-secondary')){
+            const syncKey = e.target.dataset.syncKey;
+            if (checkPassword()) {
+                if (confirm(`هل أنت متأكد من استرداد البيانات من تاريخ ${new Date(syncKey.replace(/_/g, '.')).toLocaleString('ar-IQ')}؟`)){
+                    try {
+                        const snapshot = await database.ref('syncs/' + syncKey).once('value');
+                        const data = snapshot.val();
+                        if (data) {
+                           restoreAllData(data);
+                        } else {
+                           alert('لم يتم العثور على بيانات لهذه المزامنة.');
+                        }
+                    } catch(error) {
+                        alert('فشل الاسترداد: ' + error.message);
+                    }
+                }
+            } else {
+                 alert('الرقم السري غير صحيح.');
+            }
+        }
+    });
+
+    uploadCloudSyncBtn.addEventListener('click', uploadToFirebase);
+
+    importCloudSyncBtn.addEventListener('click', async () => {
+        if (!checkPassword()) {
+            alert('الرقم السري غير صحيح.');
+            return;
+        }
+        try {
+            const snapshot = await database.ref('syncs').orderByKey().limitToLast(1).once('value');
+            const data = snapshot.val();
+            if (data) {
+                const latestKey = Object.keys(data)[0];
+                if(confirm(`هل أنت متأكد من استيراد آخر مزامنة بتاريخ ${new Date(latestKey.replace(/_/g, '.')).toLocaleString('ar-IQ')}؟`)){
+                    restoreAllData(data[latestKey]);
+                }
+            } else {
+                alert('لا توجد بيانات مزامنة في السحابة.');
+            }
+        } catch (error) {
+            alert('فشل استيراد المزامنة: ' + error.message);
+        }
+    });
+
+    clearCloudSyncBtn.addEventListener('click', () => {
+        if (checkPassword()) {
+            if (confirm('تحذير! سيتم حذف جميع بيانات المزامنة من السحابة. هل أنت متأكد؟')) {
+                database.ref('syncs').remove()
+                    .then(() => {
+                        alert('تم حذف جميع بيانات المزامنة السحابية.');
+                        loadSyncHistory();
+                    })
+                    .catch(error => alert('فشل الحذف: ' + error.message));
+            }
+        } else {
+            alert('الرقم السري غير صحيح.');
+        }
+    });
+    
+    let autoSyncInterval;
+    const setupAutoSync = () => {
+        const autoSyncEnabled = localStorage.getItem('autoSyncEnabled') === 'true';
+        autoSyncToggle.checked = autoSyncEnabled;
+        if(autoSyncEnabled){
+            autoSyncInterval = setInterval(uploadToFirebase, 24 * 60 * 60 * 1000); // 24 hours
+        }
+    };
+    
+    autoSyncToggle.addEventListener('change', () => {
+        const isEnabled = autoSyncToggle.checked;
+        localStorage.setItem('autoSyncEnabled', isEnabled);
+        clearInterval(autoSyncInterval);
+        if (isEnabled) {
+             autoSyncInterval = setInterval(uploadToFirebase, 24 * 60 * 60 * 1000);
+             alert('تم تفعيل المزامنة التلقائية اليومية.');
+        } else {
+             alert('تم إيقاف المزامنة التلقائية.');
+        }
+    });
+
+
+    // === العرض الأولي للبيانات عند تحميل الصفحة ===
+    function initializeMainApp() {
+        switchView('pos');
+        updateTotals();
+        setupAutoSync();
+        applyDisplaySettings();
+        updateClock();
+        setInterval(updateClock, 1000);
+    }
+});
+</script>
+
+</body>
+</html>
